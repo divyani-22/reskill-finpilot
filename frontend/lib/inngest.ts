@@ -2,7 +2,8 @@ import { Inngest } from "inngest";
 
 export const inngest = new Inngest({ id: "finpilot" });
 
-const BACKEND = process.env.BACKEND_URL ?? "http://127.0.0.1:8000";
+// On Vercel the "backend" service binding injects FINPILOT_BACKEND_URL at runtime (see vercel.json); locally, the uvicorn server.
+const BACKEND = process.env.FINPILOT_BACKEND_URL ?? process.env.BACKEND_URL ?? "http://127.0.0.1:8000";
 
 /** Calls the FastAPI backend from a durable, retried step. Send "finpilot/backend.ping" to try it. */
 export const backendPing = inngest.createFunction(

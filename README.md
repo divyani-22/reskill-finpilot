@@ -358,7 +358,7 @@ Open **`http://localhost:3000`** in your browser.
 
 ## ☁️ Deploying (Vercel)
 
-One Vercel project, two services (see `vercel.json`): the Next.js **frontend** (`frontend/`) serves every path, and the FastAPI **backend** (`backend/`) serves `/api/*` on the same domain -- so no CORS setup or `NEXT_PUBLIC_API_URL` is needed in production (the frontend calls relative `/api/...` URLs).
+One Vercel project, two services (see `vercel.json#services`): the Next.js **frontend** (`frontend/`) serves every path, and the FastAPI **backend** (`backend/`, entrypoint `backend/main.py`) serves `/api/*` on the same domain, so no CORS setup or `NEXT_PUBLIC_API_URL` is needed in production (the browser calls relative `/api/...` URLs). `/api/inngest` stays on the frontend. The frontend's server-side jobs reach the backend through the `FINPILOT_BACKEND_URL` service binding, which Vercel injects; do not set it yourself. Functions run in Mumbai (`bom1`), next to a Firestore database in `asia-south1`.
 
 1. Import the repo into Vercel; it picks up the services from `vercel.json`.
 2. Add environment variables (they are shared by both services): the `NEXT_PUBLIC_FIREBASE_*` web config, `FIREBASE_PROJECT_ID`, `FIREBASE_SERVICE_ACCOUNT_JSON` (full service-account JSON), `GEMINI_API_KEY` (optional -- the offline copilot works without it), and `RESEND_API_KEY` / `EMAIL_FROM` / `HR_ALERT_EMAIL` if you want alert emails. `NEXT_PUBLIC_*` values are inlined at build time, so redeploy after changing them.
