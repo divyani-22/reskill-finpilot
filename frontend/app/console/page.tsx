@@ -25,9 +25,9 @@ const OUTCOME: Record<string, string> = {
   family_approved: "Family approved", family_approved_paid: "Paid, family approved",
 };
 
-function Tile({ label, value, sub, icon: Icon }: { label: string; value: string; sub?: string; icon: typeof Gauge }) {
+function Tile({ label, value, sub, icon: Icon, wide }: { label: string; value: string; sub?: string; icon: typeof Gauge; wide?: boolean }) {
   return (
-    <div className={cn(card, "flex flex-col gap-1")}>
+    <div className={cn(card, "flex flex-col gap-1", wide && "col-span-2 lg:col-span-1")}>
       <p className="flex items-center gap-1.5 text-xs font-medium text-graphite"><Icon className="size-3.5" />{label}</p>
       <p className="font-display text-3xl font-medium tnum text-ink">{value}</p>
       {sub && <p className="text-xs text-pewter">{sub}</p>}
@@ -165,9 +165,9 @@ export default function ConsolePage() {
           <div className="flex items-center gap-3">
             <Link href="/financial-security" aria-label="Back to FinPilot" className="rounded-full bg-white p-2 shadow-sm hover:bg-fog"><ArrowLeft className="size-5" /></Link>
             {/* eslint-disable-next-line @next/next/no-img-element -- static brand mark */}
-            <img src="/logo-mark.svg" alt="" className="size-8" />
+            <img src="/logo-mark.svg" alt="" className="hidden size-8 sm:block" />
             <div>
-              <h1 className="font-display text-2xl font-medium leading-none">FinPilot Shield <span className="text-graphite">Bank console</span></h1>
+              <h1 className="font-display text-xl font-medium leading-none sm:text-2xl">FinPilot Shield <span className="text-graphite">Bank console</span></h1>
               <p className="mt-1 text-xs text-graphite">Demo bank view. Every check from FinPilot Pay and from the API, live.</p>
             </div>
           </div>
@@ -180,8 +180,8 @@ export default function ConsolePage() {
           <Tile icon={Gauge} label="Payments checked" value={t ? t.checked.toLocaleString("en-IN") : "–"} sub={t ? `${t.api} through the API` : undefined} />
           <Tile icon={ShieldAlert} label="Held before the PIN" value={t ? String(t.HOLD) : "–"} sub={t && t.checked ? `${pct(t.HOLD / t.checked)} of checks` : undefined} />
           <Tile icon={TriangleAlert} label="Warned" value={t ? String(t.WARN) : "–"} sub={t && t.checked ? `${pct(t.WARN / t.checked)} of checks` : undefined} />
-          <Tile icon={ShieldCheck} label="Money kept safe" value={s ? inr(s.prevented.amount) : "–"} sub={s ? `${s.prevented.count} scam payments cancelled` : undefined} />
-          <Tile icon={Gauge} label="Decision time, p95" value={s ? `${s.latency_ms.p95} ms` : "–"} sub={s ? `median ${s.latency_ms.p50} ms, no AI in the path` : undefined} />
+          <Tile icon={ShieldCheck} label="Money kept safe" value={s ? inr(s.prevented.amount) : "–"} sub={s ? `${s.prevented.count} scam payment${s.prevented.count === 1 ? "" : "s"} stopped` : undefined} />
+          <Tile wide icon={Gauge} label="Decision time, p95" value={s ? `${s.latency_ms.p95} ms` : "–"} sub={s ? `median ${s.latency_ms.p50} ms, no AI in the path` : undefined} />
         </section>
 
         <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">

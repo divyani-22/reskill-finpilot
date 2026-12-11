@@ -333,6 +333,9 @@ export default function LoginPage() {
                 >
                   ⚡ Explore Demo App (No Sign-In Required)
                 </Button>
+                <Link href="/demo" className="block text-center text-xs font-medium text-olive underline-offset-2 hover:underline">
+                  Judging the scam-defence track? Start the Scam Shield demo
+                </Link>
               </div>
             </>
           )}

@@ -327,10 +327,11 @@ export function CallBar({ call, sharing, onEnd }: { call: SimCall | null; sharin
         <div className="flex items-center gap-2 bg-[#188038] px-4 py-1.5 text-xs text-white">
           <Phone className="size-3.5" /> <span className="font-medium">{call.known ? call.label : `Unknown · ${call.label}`}</span>
           <span className="tabular-nums text-white/85">{String(Math.floor((secs + call.startAt) / 60)).padStart(2, "0")}:{String((secs + call.startAt) % 60).padStart(2, "0")}</span>
-          <button onClick={onEnd} aria-label="End call" className="ml-auto rounded-full bg-[#c5221f] p-1"><PhoneOff className="size-3.5" /></button>
+          <span title="In a real wallet the phone reports the call; in this demo it is switched on by hand" className="ml-auto rounded-full bg-white/20 px-1.5 py-px text-[10px] uppercase tracking-wide">Simulated</span>
+          <button onClick={onEnd} aria-label="End call" className="rounded-full bg-[#c5221f] p-1"><PhoneOff className="size-3.5" /></button>
         </div>
       )}
-      {sharing && <div className="flex items-center gap-2 bg-[#c5221f] px-4 py-1 text-xs text-white"><MonitorUp className="size-3.5" /> Screen is being shared</div>}
+      {sharing && <div className="flex items-center gap-2 bg-[#c5221f] px-4 py-1 text-xs text-white"><MonitorUp className="size-3.5" /> Screen is being shared<span className="ml-auto rounded-full bg-white/20 px-1.5 py-px text-[10px] uppercase tracking-wide">Simulated</span></div>}
     </div>
   );
 }
@@ -393,7 +394,7 @@ export function DemoPanel({ call, sharing, onCall, onSharing, onScenario, onClos
           </h2>
           <button aria-label="Close" onClick={onClose} className="rounded-full p-1.5 hover:bg-fog"><X className="size-5" /></button>
         </div>
-        <p className="mt-2 text-sm text-graphite">A real wallet reads calls and screen sharing from the phone. Here you switch them on yourself.</p>
+        <p className="mt-2 text-sm text-graphite">A real wallet reads these from the phone: Android tells an app when a call is active and when the screen is being recorded or shared. In this demo you switch them on yourself.</p>
         <p className="mt-4 text-[11px] font-semibold uppercase tracking-wide text-olive">The moment of payment</p>
         <div className="mt-2 grid grid-cols-3 gap-2">
           <button onClick={() => onCall(call && !call.known ? null : { label: "+91 98213 40571", known: false, startAt: 180 })} className={toggle(!!call && !call.known)}>

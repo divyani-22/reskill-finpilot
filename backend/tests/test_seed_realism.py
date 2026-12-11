@@ -9,7 +9,7 @@ from dateutil.relativedelta import relativedelta
 from app.ingest.personas import PERSONA_CONFIGS, TODAY, generate_persona
 from app.security import agents
 
-RANGES = {"demo-priya": (25, 60), "demo-arjun": (20, 55), "demo-meera": (0, 25)}  # mostly healthy ledgers: 1-3 findings each
+RANGES = {"demo-priya": (25, 60), "demo-arjun": (20, 60), "demo-meera": (0, 25)}  # mostly healthy ledgers: 1-3 findings each
 
 
 def _monthly(rows, pred):

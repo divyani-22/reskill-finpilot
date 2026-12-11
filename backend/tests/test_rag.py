@@ -20,10 +20,11 @@ U = "guest-ragtest000001"
 
 
 def _fake(texts, input_type):
-    m = np.zeros((len(texts), 64), dtype=np.float32)
+    # Words only (no dates or amounts) in enough buckets that collisions are rare: the result must not depend on today's date.
+    m = np.zeros((len(texts), 1024), dtype=np.float32)
     for r, t in enumerate(texts):
-        for w in re.findall(r"\w+", t.lower()):
-            m[r, int(hashlib.md5(w.encode()).hexdigest(), 16) % 64] += 1
+        for w in re.findall(r"[a-z]+", t.lower()):
+            m[r, int(hashlib.md5(w.encode()).hexdigest(), 16) % 1024] += 1
     return m / np.maximum(np.linalg.norm(m, axis=1, keepdims=True), 1e-12)
 
 

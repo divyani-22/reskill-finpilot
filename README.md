@@ -65,6 +65,10 @@ Designed for natural one-handed thumb interaction with $\ge 48\text{px}$ touch t
 
 Before the UPI PIN screen, Scam Shield decides **allow**, **warn** or **hold**, names the scam and explains it in English, Hindi and Marathi.
 
+**Try it:** open `/demo` for the three demo screens, QR codes for two phones, a 5-step script, and what is real and what is simulated. No sign-in is needed.
+
+**Built for the Build to Lead Challenge 2026–27 (real-time payment fraud defence):** Scam Shield, the message, link and QR checker, family approval of held payments, the bank console and API, and the accuracy evaluation. They sit on top of our team's existing FinPilot personal-finance app (ledger, dashboard, forecasting, copilot), which the challenge work reuses for accounts, transactions and the design system.
+
 - **FinPilot Pay** (`/pay`): the phone side. It checks a pasted message or a scanned QR, and asks a trusted family member to approve a held payment.
 - **Bank console** (`/console`): the bank side. It shows a live feed of every decision with reasons, money kept safe, decision time and a shared registry of reported IDs.
 - **API**: `POST /api/v1/assess` and `POST /api/v1/check-message`, with an `X-Api-Key` header, for a bank or wallet to call before the PIN.
