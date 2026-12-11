@@ -81,11 +81,15 @@ KEYWORDS: dict[str, tuple[str, ...]] = {
     "receive": ("refund", "cashback", "cash back", "prize", "lottery", "you won", "you have won", "winner", "reward",
                 "receive money", "to receive", "credited", "claim", "paisa milega", "inaam", "inam", "lucky draw"),
     "kyc": ("kyc", "blocked", "will be blocked", "suspend", "freeze", "frozen", "pan update", "pan card", "aadhaar",
-            "aadhar", "deactivat", "verify your account", "electricity", "bijli", "disconnect", "sim block"),
+            "aadhar", "deactivat", "verify your account", "electricity", "bijli", "disconnect", "sim block",
+            "band ho jayega", "khata band", "account band", "bill update"),
     "threat": ("police", "cbi", "crime branch", "narcotics", "customs", "arrest", "warrant", "court", "enforcement directorate",
                "trai", "fedex", "parcel", "drugs", "money laundering", "digital arrest", "cyber cell"),
+    "family": ("new number", "my new number", "naya number", "phone broken", "phone is broken", "phone got broken",
+               "lost my phone", "phone kho gaya", "this is my new", "save this number"),
     "job": ("task", "part time", "part-time", "work from home", "earn", "daily income", "like videos", "rating",
-            "guaranteed return", "double your", "trading tips", "investment plan"),
+            "guaranteed return", "double your", "trading tips", "investment plan", "registration fee", "registration",
+            "liking videos", "youtube likes", "prepaid task"),
 }
 
 
@@ -167,6 +171,46 @@ T: dict[str, dict[str, str]] = {
         "hi": "रात काफ़ी हो चुकी है ({time})। ठग अक्सर तब निशाना बनाते हैं जब लोग थके और अकेले होते हैं।",
         "mr": "रात्र झाली आहे ({time}). लोक थकलेले आणि एकटे असताना फसवणूक करणारे अनेकदा हल्ला करतात.",
     },
+    "kw_family": {
+        "en": "The message claims to be someone you know on a new number (\"{word}\"). Call them on the number you already have before you pay.",
+        "hi": "संदेश किसी जान-पहचान वाले का नया नंबर होने का दावा करता है (\"{word}\")। भुगतान से पहले उन्हें उनके पुराने नंबर पर कॉल करें।",
+        "mr": "संदेश ओळखीच्या व्यक्तीचा नवीन नंबर असल्याचा दावा करतो (\"{word}\"). पैसे पाठवण्याआधी त्यांना त्यांच्या जुन्या नंबरवर फोन करा.",
+    },
+    "kw_urgent": {
+        "en": "The message pushes you to act fast (\"{word}\"). Scammers rush people so they do not stop to check.",
+        "hi": "संदेश आपको जल्दी करने को कहता है (\"{word}\")। ठग जल्दबाज़ी कराते हैं ताकि लोग रुककर जाँच न करें।",
+        "mr": "संदेश तुम्हाला घाई करायला सांगतो (\"{word}\"). लोकांनी थांबून तपासू नये म्हणून फसवणूक करणारे घाई करवतात.",
+    },
+    "asks_secret": {
+        "en": "The message asks for your {word}. No bank, company or officer ever needs your UPI PIN, OTP or CVV.",
+        "hi": "संदेश आपका {word} माँग रहा है। कोई बैंक, कंपनी या अधिकारी कभी आपका UPI PIN, OTP या CVV नहीं माँगता।",
+        "mr": "संदेश तुमचा {word} मागत आहे. कोणतीही बँक, कंपनी किंवा अधिकारी कधीही तुमचा UPI PIN, OTP किंवा CVV मागत नाही.",
+    },
+    "apk": {
+        "en": "The message asks you to install an app file ({link}). Apps like this can read your OTPs and control your phone.",
+        "hi": "संदेश आपसे एक ऐप फ़ाइल इंस्टॉल करने को कहता है ({link})। ऐसे ऐप आपके OTP पढ़ सकते हैं और आपका फ़ोन चला सकते हैं।",
+        "mr": "संदेश तुम्हाला एक ॲप फाइल इन्स्टॉल करायला सांगतो ({link}). अशी ॲप्स तुमचे OTP वाचू शकतात आणि तुमचा फोन चालवू शकतात.",
+    },
+    "link_brand": {
+        "en": "The link {link} pretends to be {brand}, but it is not {brand}'s real website.",
+        "hi": "लिंक {link} {brand} होने का दिखावा करता है, लेकिन यह {brand} की असली वेबसाइट नहीं है।",
+        "mr": "{link} ही लिंक {brand} असल्याचे भासवते, पण ही {brand} ची खरी वेबसाइट नाही.",
+    },
+    "link_short": {
+        "en": "{link} is a short link that hides where it really goes.",
+        "hi": "{link} एक छोटा लिंक है जो छिपाता है कि वह असल में कहाँ ले जाता है।",
+        "mr": "{link} ही एक छोटी लिंक आहे, ती खरी कुठे नेते हे लपवते.",
+    },
+    "link": {
+        "en": "The message has a link ({link}). Do not pay or log in through links that come in messages.",
+        "hi": "संदेश में एक लिंक है ({link})। संदेश में आए लिंक से भुगतान या लॉग-इन न करें।",
+        "mr": "संदेशात एक लिंक आहे ({link}). संदेशात आलेल्या लिंकवरून पेमेंट किंवा लॉग-इन करू नका.",
+    },
+    "elder_limit": {
+        "en": "Payments of {amount} or more need {name}'s approval. You turned this on.",
+        "hi": "{amount} या उससे ज़्यादा के भुगतान के लिए {name} की मंज़ूरी चाहिए। यह आपने चालू किया था।",
+        "mr": "{amount} किंवा त्याहून जास्त पेमेंटसाठी {name} यांची मंजुरी लागते. हे तुम्ही सुरू केले होते.",
+    },
 }
 
 SCAM_TYPES: dict[str, tuple[dict[str, str], dict[str, str]]] = {
@@ -223,6 +267,24 @@ SCAM_TYPES: dict[str, tuple[dict[str, str], dict[str, str]]] = {
         {"en": "Check the name and the amount carefully before you pay.",
          "hi": "भुगतान से पहले नाम और रकम ध्यान से जाँच लें।",
          "mr": "पैसे पाठवण्याआधी नाव आणि रक्कम नीट तपासा."},
+    ),
+    "impersonation": (
+        {"en": "Someone may be pretending to be family or a friend", "hi": "कोई परिवार या दोस्त होने का नाटक कर रहा हो सकता है", "mr": "कोणीतरी कुटुंबातील किंवा मित्र असल्याचे भासवत असू शकते"},
+        {"en": "Call the person on the number you already have. Do not pay until you hear their voice.",
+         "hi": "उस व्यक्ति को उनके पुराने नंबर पर कॉल करें। उनकी आवाज़ सुने बिना भुगतान न करें।",
+         "mr": "त्या व्यक्तीला तुमच्याकडे असलेल्या नंबरवर फोन करा. त्यांचा आवाज ऐकल्याशिवाय पैसे पाठवू नका."},
+    ),
+    "phishing": (
+        {"en": "Looks like a phishing message", "hi": "यह फ़िशिंग (धोखे वाला) संदेश लगता है", "mr": "हा फिशिंग (फसवा) संदेश वाटतो"},
+        {"en": "Do not tap the link or share any code. Open the official app yourself, and report the message at 1930 or on Chakshu (sancharsaathi.gov.in).",
+         "hi": "लिंक न खोलें और कोई कोड न बताएँ। असली ऐप खुद खोलें, और संदेश की रिपोर्ट 1930 पर या चक्षु (sancharsaathi.gov.in) पर करें।",
+         "mr": "लिंक उघडू नका आणि कोणताही कोड सांगू नका. अधिकृत ॲप स्वतः उघडा, आणि संदेशाची तक्रार 1930 वर किंवा चक्षु (sancharsaathi.gov.in) वर करा."},
+    ),
+    "elder_limit": (
+        {"en": "Big payment: family approval needed", "hi": "बड़ा भुगतान: परिवार की मंज़ूरी चाहिए", "mr": "मोठे पेमेंट: कुटुंबाची मंजुरी हवी"},
+        {"en": "You asked FinPilot to check large payments with your trusted person first.",
+         "hi": "आपने FinPilot से कहा था कि बड़े भुगतान पहले आपके भरोसेमंद व्यक्ति से पूछे।",
+         "mr": "तुम्ही FinPilot ला सांगितले होते की मोठी पेमेंट्स आधी तुमच्या विश्वासू व्यक्तीला विचारावी."},
     ),
     "safe": (
         {"en": "No scam signs found", "hi": "ठगी के कोई संकेत नहीं मिले", "mr": "फसवणुकीची कोणतीही चिन्हे आढळली नाहीत"},
@@ -303,6 +365,11 @@ def _keyword(text: str, group: str) -> str | None:
     return None
 
 
+def _keyword_count(text: str, group: str) -> int:
+    low = f" {text.lower()} "
+    return sum(1 for w in KEYWORDS[group] if re.search(rf"(?<![a-z]){re.escape(w)}", low))
+
+
 _VPA_RE = re.compile(r"UPI to ([\w.\-]+@[\w.\-]+)")
 
 
@@ -322,6 +389,106 @@ def _similar_known(upi_id: str, vpas: set[str]) -> str | None:
                                  or (handle == vh and bank != vb)):
             return v
     return None
+
+
+# ---------------------------------------------------------------- messages, links and QR codes
+
+_URGENT = ("today", "immediately", "urgent", "within 24 hours", "within 2 hours", "last date", "last chance", "expires",
+           "expiring", "right now", "tonight", "turant", "jaldi", "abhi", "aaj hi", "aaj raat")
+_SECRETS = (("upi pin", "UPI PIN"), ("mpin", "UPI PIN"), ("pin", "PIN"), ("otp", "OTP"), ("cvv", "CVV"),
+            ("password", "password"), ("one time password", "OTP"))
+_SHORTENERS = {"bit.ly", "tinyurl.com", "cutt.ly", "rb.gy", "is.gd", "shorturl.at", "goo.gl", "t.ly", "tiny.cc", "t.co", "ow.ly", "s.id"}
+OFFICIAL_DOMAINS = {
+    "amazon.in", "amazon.com", "flipkart.com", "paytm.com", "phonepe.com", "sbi.co.in", "onlinesbi.sbi", "sbi.bank.in",
+    "hdfcbank.com", "icicibank.com", "axisbank.com", "kotak.com", "irctc.co.in", "swiggy.com", "zomato.com", "airtel.in",
+    "jio.com", "licindia.in", "epfindia.gov.in", "incometax.gov.in", "uidai.gov.in", "npci.org.in", "rbi.org.in",
+    "myntra.com", "meesho.com", "bescom.co.in", "mahadiscom.in", "pay.google.com", "google.com",
+}
+_URL_RE = re.compile(r"(?i)\b((?:https?://|www\.)[^\s<>\"']+|[a-z0-9][a-z0-9\-]*(?:\.[a-z0-9\-]+)*\.(?:com|in|net|org|xyz|top|info|link|live|online|site|cc|me|ly|gd|at|co|sbi|bank)(?:/[^\s<>\"']*)?)")
+_VPA_TEXT_RE = re.compile(r"(?<![\w.\-])([a-zA-Z0-9][\w.\-]{1,}@[a-zA-Z][a-zA-Z0-9]{1,})(?![\w.@])")
+_AMOUNT_RE = re.compile(r"(?i)(?:₹|rs\.?|inr)\s*([\d,]+(?:\.\d{1,2})?)")
+
+
+def _registrable(host: str) -> str:
+    parts = host.lower().split(".")
+    if len(parts) >= 3 and parts[-2] in {"co", "gov", "org", "net", "ac", "bank"} and parts[-1] == "in":
+        return ".".join(parts[-3:])
+    return ".".join(parts[-2:])
+
+
+def _host(link: str) -> str:
+    l = re.sub(r"^(?i:https?://)", "", link)
+    return l.split("/")[0].split("?")[0].split(":")[0].lower().rstrip(".")
+
+
+def link_brand(link: str) -> str | None:
+    """The brand a link pretends to be: sbi-kyc-update.xyz, amaz0n-refund.in, hdfcbank.verify-now.com."""
+    host = _host(link)
+    reg = _registrable(host)
+    if reg in OFFICIAL_DOMAINS or host in OFFICIAL_DOMAINS or reg.endswith(".gov.in"):
+        return None
+    plain = host.translate(_HOMOGLYPHS)
+    toks = _tokens(plain)
+    letters = re.sub(r"[^a-z]", "", plain)
+    for key, name in BRANDS.items():
+        if (any(t.startswith(key) for t in toks) if key in _SHORT_BRANDS else key in letters):
+            return name
+    for tok in toks:
+        for key, name in BRANDS.items():
+            if key in _SHORT_BRANDS or len(tok) < 5 or tok == key:
+                continue
+            if _edit_distance(tok, key) == 1 or sorted(tok) == sorted(key):  # one typo, or swapped letters (flipkrat)
+                return name
+    return None
+
+
+def _text_signals(acc: "_Acc", text: str) -> None:
+    """Signals any text can carry: scam scripts, urgency, a request for a PIN or OTP, and links."""
+    acc.checked.append("message")
+    for group, key, w in (("threat", "kw_threat", 35), ("kyc", "kw_kyc", 30), ("receive", "kw_receive", 45), ("job", "kw_job", 30),
+                          ("family", "kw_family", 35)):
+        word = _keyword(text, group)
+        if word:
+            extra = min(_keyword_count(text, group) - 1, 2) * 15  # a script that piles up the same kind of bait
+            acc.add(key, w + extra, _fill(key, word=word))
+    low = f" {text.lower()} "
+    word = next((w for w in _URGENT if re.search(rf"(?<![a-z]){re.escape(w)}(?![a-z])", low)), None)
+    if word:
+        acc.add("kw_urgent", 15, _fill("kw_urgent", word=word))
+    secret = next((label for w, label in _SECRETS if re.search(rf"(?<![a-z]){re.escape(w)}(?![a-z])", low)), None)
+    if secret and re.search(r"(?<![a-z])(share|send|tell|enter|give|batao|bhejo|provide|type|reply)(?![a-z])", low):
+        acc.add("asks_secret", 45, _fill("asks_secret", word=secret))
+    acc.checked.append("links")
+    links = links_in(text)
+    apk = next((l for l in links if re.search(r"\.apk\b", l, re.I)), None)
+    if apk or re.search(r"(?<![a-z])(\.apk|anydesk|teamviewer|rustdesk|quicksupport)(?![a-z])", low) or (
+            links and re.search(r"(?<![a-z])(install|download)(?![a-z]).{0,20}(?<![a-z])app(?![a-z])", low)):
+        acc.add("apk", 45, _fill("apk", link=apk or (_host(links[0]) if links else "AnyDesk")))
+    for l in links:
+        brand = link_brand(l)
+        if brand:
+            acc.add("link_brand", 40, _fill("link_brand", link=_host(l), brand=brand))
+            break
+    else:
+        short = next((l for l in links if _registrable(_host(l)) in _SHORTENERS or _host(l) in _SHORTENERS), None)
+        if short:
+            acc.add("link_short", 25, _fill("link_short", link=_host(short)))
+        elif links and not all(_registrable(_host(l)) in OFFICIAL_DOMAINS for l in links):
+            acc.add("link", 10, _fill("link", link=_host(links[0])))
+
+
+def links_in(text: str) -> list[str]:
+    out = []
+    for m in _URL_RE.finditer(text):
+        l = m.group(1).rstrip(".,;:!?)")
+        if "@" in text[max(0, m.start() - 40):m.start()] and not l.lower().startswith(("http", "www")):
+            pre = text[:m.start()]
+            if re.search(r"@[\w.\-]*$", pre):  # the tail of an email address or UPI ID, not a link
+                continue
+        if l.lower().startswith("upi://"):
+            continue
+        out.append(l)
+    return out
 
 
 # ---------------------------------------------------------------- the check
@@ -363,11 +530,7 @@ def check(
     if official:
         acc.add(f"official_{official}", 30, _fill("official_sounding", payee=payee))
 
-    acc.checked.append("message")
-    for group, key, w in (("threat", "kw_threat", 35), ("kyc", "kw_kyc", 30), ("receive", "kw_receive", 45), ("job", "kw_job", 30)):
-        word = _keyword(text, group)
-        if word:
-            acc.add(key, w, _fill(key, word=word))
+    _text_signals(acc, text)
 
     acc.checked.append("call")
     if ctx.on_call:
@@ -403,7 +566,7 @@ def check(
         score += 15
     score = min(score, 100)
 
-    hard = "reported" in codes or ("screen_share" in codes and "new_payee" in codes)
+    hard = "reported" in codes or ("screen_share" in codes and "new_payee" in codes) or "apk" in codes
     decision: Decision = "HOLD" if hard or score >= HOLD_AT else "WARN" if score >= WARN_AT else "ALLOW"
     if decision == "ALLOW" and codes <= {"new_payee", "late_night"}:
         acc.reasons = []  # nothing worth interrupting the user for
@@ -424,7 +587,7 @@ def _classify(codes: set[str], ctx: PayContext, decision: Decision) -> str:
         return "reported"
     if codes & {"kw_threat", "official_authority"}:
         return "digital_arrest"
-    if "screen_share" in codes:
+    if codes & {"screen_share", "apk"}:
         return "remote_access"
     if "kw_kyc" in codes:
         return "kyc"
@@ -432,6 +595,10 @@ def _classify(codes: set[str], ctx: PayContext, decision: Decision) -> str:
         return "refund"
     if "kw_job" in codes:
         return "job"
+    if "kw_family" in codes:
+        return "impersonation"
+    if codes & {"asks_secret", "link_brand", "link_short"}:
+        return "phishing"
     if codes & {"lookalike_brand", "lookalike_payee"}:
         return "lookalike"
     if "official_brand" in codes:
@@ -439,3 +606,115 @@ def _classify(codes: set[str], ctx: PayContext, decision: Decision) -> str:
     if ctx.on_call:
         return "call_pressure"
     return "unusual"
+
+
+# ---------------------------------------------------------------- check a message, link, UPI ID or QR before paying
+
+Verdict = Literal["scam", "suspicious", "clear"]
+
+
+class PayTarget(BaseModel):
+    upi_id: str
+    name: str
+    amount: float | None = None
+    note: str | None = None
+
+
+class MessageResult(BaseModel):
+    verdict: Verdict
+    score: int
+    scam_type: ScamType
+    reasons: list[Reason]
+    upi_ids: list[str]
+    links: list[str]
+    amount: float | None
+    target: PayTarget | None  # the one UPI ID the text asks you to pay, if there is exactly one
+    latency_ms: float
+    checked: list[str]
+
+
+def parse_upi_uri(text: str) -> PayTarget | None:
+    """upi://pay?pa=..&pn=..&am=..&tn=.. (what a UPI QR code holds)."""
+    from urllib.parse import parse_qs, urlparse
+
+    m = re.search(r"(?i)upi://pay\?[^\s]+", text)
+    if not m:
+        return None
+    q = {k.lower(): v[0] for k, v in parse_qs(urlparse(m.group(0)).query).items() if v}
+    pa = q.get("pa", "").strip()
+    if not re.fullmatch(r"[\w.\-]{2,}@[\w.\-]{2,}", pa):
+        return None
+    try:
+        am = float(q["am"]) if q.get("am") else None
+    except ValueError:
+        am = None
+    return PayTarget(upi_id=pa, name=(q.get("pn") or pa.split("@")[0]).strip()[:80], amount=am, note=(q.get("tn") or None))
+
+
+def _name_from_handle(upi_id: str) -> str:
+    return re.sub(r"[._\-]+", " ", upi_id.split("@")[0]).strip().title()[:80] or upi_id
+
+
+def check_message(text: str, *, reported: set[str] | frozenset[str] = frozenset(), known: set[str] | frozenset[str] = frozenset()) -> MessageResult:
+    """Scam signs in an SMS, WhatsApp message, payment link, UPI ID or the contents of a QR code. `known` are UPI IDs the
+    user has paid before. The same rules as `check`, without the payment-history ones; nothing here needs a model."""
+    t0 = time.perf_counter()
+    text = (text or "").strip()[:4000]
+    acc = _Acc()
+    qr = parse_upi_uri(text)
+    scan = text if not qr else f"{text} {qr.name} {qr.note or ''}"
+    vpas: list[str] = []
+    for v in ([qr.upi_id] if qr else []) + [m.group(1) for m in _VPA_TEXT_RE.finditer(re.sub(r"(?i)upi://pay\?\S+", " ", text))]:
+        v = v.rstrip(".")
+        if "." in v.split("@")[1] or v.lower() in (x.lower() for x in vpas):
+            continue  # name@gmail.com is an email address, not a UPI ID
+        vpas.append(v)
+
+    acc.checked.append("reported")
+    hit = next((v for v in vpas if v.lower() in reported), None)
+    if hit:
+        acc.add("reported", 70, _fill("reported", upi=hit))
+    acc.checked.append("lookalike")
+    for v in vpas:
+        brand = brand_imitated(v)
+        similar = _similar_known(v, set(known))
+        if brand:
+            acc.add("lookalike_brand", 40, _fill("lookalike_brand", brand=brand))
+            break
+        if similar:
+            acc.add("lookalike_payee", 40, _fill("lookalike_payee", similar=similar))
+            break
+    acc.checked.append("official_sounding")
+    if not any(r.code == "lookalike_brand" for r in acc.reasons):
+        for v in vpas:
+            official = _official_sounding(qr.name if qr and v == qr.upi_id else "", v)
+            if official:
+                acc.add(f"official_{official}", 30, _fill("official_sounding", payee=qr.name if qr and v == qr.upi_id else v))
+                break
+    _text_signals(acc, scan)
+
+    codes = {r.code for r in acc.reasons}
+    score = min(sum(r.weight for r in acc.reasons), 100)
+    hard = bool(codes & {"reported", "apk"}) or ("asks_secret" in codes and len(codes) > 1)
+    verdict: Verdict = "scam" if hard or score >= HOLD_AT else "suspicious" if score >= WARN_AT else "clear"
+    decision: Decision = {"scam": "HOLD", "suspicious": "WARN", "clear": "ALLOW"}[verdict]
+    kind = _classify(codes, PayContext(), decision)
+    if kind == "unusual":
+        kind = "phishing" if codes & {"link", "kw_urgent"} else "unusual"
+    title, advice = SCAM_TYPES[kind]
+    acc.reasons.sort(key=lambda r: -r.weight)
+
+    amount = qr.amount if qr and qr.amount else None
+    if amount is None:
+        m = _AMOUNT_RE.search(text)
+        if m:
+            try:
+                amount = float(m.group(1).replace(",", ""))
+            except ValueError:
+                amount = None
+    target = qr if qr else (PayTarget(upi_id=vpas[0], name=_name_from_handle(vpas[0]), amount=amount) if len(vpas) == 1 else None)
+    return MessageResult(
+        verdict=verdict, score=score, scam_type=ScamType(key=kind, title=title, advice=advice), reasons=acc.reasons,
+        upi_ids=vpas, links=links_in(text), amount=amount, target=target,
+        latency_ms=round((time.perf_counter() - t0) * 1000, 2), checked=acc.checked,
+    )

@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Flag, FlaskConical, MessageSquareWarning, MonitorUp, Phone, PhoneOff, ShieldAlert, ShieldCheck, Sparkles, TriangleAlert, Volume2, X } from "lucide-react";
-import type { PayContext, ShieldLang, ShieldResult } from "@/lib/types";
+import { Flag, FlaskConical, Hourglass, UserCheck, MessageSquareWarning, MonitorUp, Phone, PhoneOff, ShieldAlert, ShieldCheck, Sparkles, TriangleAlert, Volume2, X } from "lucide-react";
+import type { PayContext, ShieldLang, ShieldResult, TrustedPerson } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /** Scam Shield screens. They sit inside the demo wallet the way a FinPilot SDK would sit inside any UPI app, so they use
@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 const inr = (v: number) => `₹${v.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 const LANG_KEY = "finpilot:shield_lang";
 
-const UI: Record<ShieldLang, Record<string, string>> = {
+export const UI: Record<ShieldLang, Record<string, string>> = {
   en: {
     brand: "Scam Shield", hold: "Payment stopped", warn: "Check before you pay", risk: "Scam risk", why: "Why FinPilot stopped this",
     whyWarn: "What FinPilot noticed", what: "What to do", cancel: "Cancel payment", cont: "I know this person, continue", payAnyway: "Pay anyway",
@@ -24,6 +24,10 @@ const UI: Record<ShieldLang, Record<string, string>> = {
     checking: "Checking this payment", checkingSub: "Before you enter your PIN",
     safeTitle: "Payment cancelled", safeBody: "{amount} is still in your account.", help: "Already lost money to a scam? Call 1930 or report it at cybercrime.gov.in.",
     home: "Back to home", stopped: "Stopped by Scam Shield",
+    ask: "Ask {name} to approve", askNote: "{name} ({relation}) must approve this payment first. They get it on their phone.",
+    waiting: "Waiting for {name}", waitingSub: "We sent this payment to {name}'s phone. Nothing is paid until they approve.",
+    callThem: "While you wait, call {name} yourself on the number you already have.", declined: "{name} declined this payment",
+    approved: "{name} approved", approvedSub: "Enter your PIN to pay.", sent: "Request sent",
   },
   hi: {
     brand: "स्कैम शील्ड", hold: "भुगतान रोका गया", warn: "भुगतान से पहले जाँच लें", risk: "ठगी का जोखिम", why: "FinPilot ने इसे क्यों रोका",
@@ -36,6 +40,10 @@ const UI: Record<ShieldLang, Record<string, string>> = {
     checking: "इस भुगतान की जाँच हो रही है", checkingSub: "आपके PIN डालने से पहले",
     safeTitle: "भुगतान रद्द हुआ", safeBody: "{amount} अभी भी आपके खाते में है।", help: "ठगी में पैसे गँवा दिए? 1930 पर कॉल करें या cybercrime.gov.in पर रिपोर्ट करें।",
     home: "होम पर जाएँ", stopped: "स्कैम शील्ड ने रोका",
+    ask: "{name} से मंज़ूरी माँगें", askNote: "{name} ({relation}) को पहले इस भुगतान को मंज़ूरी देनी होगी। उन्हें यह उनके फ़ोन पर मिलेगा।",
+    waiting: "{name} का इंतज़ार", waitingSub: "हमने यह भुगतान {name} के फ़ोन पर भेजा है। उनकी मंज़ूरी तक कुछ भी नहीं भेजा जाएगा।",
+    callThem: "इंतज़ार करते हुए, खुद {name} को उनके पुराने नंबर पर कॉल करें।", declined: "{name} ने यह भुगतान मना कर दिया",
+    approved: "{name} ने मंज़ूरी दी", approvedSub: "भुगतान के लिए अपना PIN डालें।", sent: "अनुरोध भेजा गया",
   },
   mr: {
     brand: "स्कॅम शील्ड", hold: "पेमेंट थांबवले", warn: "पैसे पाठवण्याआधी तपासा", risk: "फसवणुकीचा धोका", why: "FinPilot ने हे का थांबवले",
@@ -48,9 +56,13 @@ const UI: Record<ShieldLang, Record<string, string>> = {
     checking: "या पेमेंटची तपासणी सुरू आहे", checkingSub: "तुम्ही PIN टाकण्याआधी",
     safeTitle: "पेमेंट रद्द झाले", safeBody: "{amount} अजूनही तुमच्या खात्यात आहेत.", help: "फसवणुकीत पैसे गमावले? 1930 वर कॉल करा किंवा cybercrime.gov.in वर तक्रार करा.",
     home: "होमवर जा", stopped: "स्कॅम शील्डने थांबवले",
+    ask: "{name} यांची मंजुरी घ्या", askNote: "{name} ({relation}) यांनी आधी या पेमेंटला मंजुरी द्यायला हवी. त्यांना ते त्यांच्या फोनवर मिळेल.",
+    waiting: "{name} यांची वाट पाहत आहे", waitingSub: "आम्ही हे पेमेंट {name} यांच्या फोनवर पाठवले आहे. त्यांच्या मंजुरीशिवाय काहीही पाठवले जाणार नाही.",
+    callThem: "वाट पाहताना, स्वतः {name} यांना तुमच्याकडे असलेल्या नंबरवर फोन करा.", declined: "{name} यांनी हे पेमेंट नाकारले",
+    approved: "{name} यांनी मंजुरी दिली", approvedSub: "पैसे पाठवण्यासाठी तुमचा PIN टाका.", sent: "विनंती पाठवली",
   },
 };
-const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
+export const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
 
 export function useShieldLang(): [ShieldLang, (l: ShieldLang) => void] {
   const [lang, setLang] = useState<ShieldLang>("en");
@@ -78,7 +90,7 @@ export function speak(text: string, lang: ShieldLang) {
 }
 
 /** The FinPilot frame every Scam Shield screen shares: sage canvas, logo, product name, language switch. */
-function Frame({ lang, setLang, children }: { lang: ShieldLang; setLang: (l: ShieldLang) => void; children: React.ReactNode }) {
+export function Frame({ lang, setLang, children }: { lang: ShieldLang; setLang: (l: ShieldLang) => void; children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col bg-background font-sans text-ink">
       <header className="flex items-center justify-between gap-3 px-4 pb-2 pt-4">
@@ -94,7 +106,7 @@ function Frame({ lang, setLang, children }: { lang: ShieldLang; setLang: (l: Shi
   );
 }
 
-function LangTabs({ lang, setLang }: { lang: ShieldLang; setLang: (l: ShieldLang) => void }) {
+export function LangTabs({ lang, setLang }: { lang: ShieldLang; setLang: (l: ShieldLang) => void }) {
   return (
     <div className="flex rounded-full border border-mist bg-white p-0.5 text-xs font-medium" role="tablist" aria-label="Language">
       {([["en", "EN"], ["hi", "हिं"], ["mr", "मरा"]] as const).map(([k, label]) => (
@@ -107,7 +119,7 @@ function LangTabs({ lang, setLang }: { lang: ShieldLang; setLang: (l: ShieldLang
   );
 }
 
-const card = "rounded-card bg-white p-5 shadow-sm";
+export const card = "rounded-card bg-white p-5 shadow-sm";
 
 export function CheckingScreen() {
   const [lang, setLang] = useShieldLang();
@@ -123,10 +135,12 @@ export function CheckingScreen() {
 }
 
 export function ShieldScreen({
-  result, amount, payee, upiId, message, onCall, onHangUp, onCancel, onContinue, onReport,
+  result, amount, payee, upiId, message, onCall, onHangUp, onCancel, onContinue, onReport, approver,
 }: {
   result: ShieldResult; amount: number; payee: string; upiId: string; message?: string | null; onCall: boolean;
   onHangUp: () => void; onCancel: () => void; onContinue: () => void; onReport: () => Promise<void>;
+  /** set when the trusted contact must approve: "continue" then asks them instead of paying */
+  approver?: TrustedPerson | null;
 }) {
   const [lang, setLang] = useShieldLang();
   const t = UI[lang];
@@ -152,7 +166,8 @@ export function ShieldScreen({
   useEffect(() => () => window.speechSynthesis?.cancel(), []);
 
   const reasons = all ? result.reasons : result.reasons.slice(0, 3);
-  const canPay = hold ? left <= 0 && sure : true;
+  const canPay = approver ? true : hold ? left <= 0 && sure : true;
+  const who = { name: approver?.name ?? "", relation: approver?.relation ?? "" };
 
   return (
     <Frame lang={lang} setLang={setLang}>
@@ -232,7 +247,9 @@ export function ShieldScreen({
 
       <div className="sticky bottom-0 space-y-3 border-t border-mist bg-white/90 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4 backdrop-blur">
         <button onClick={onCancel} className="w-full rounded-full bg-lime py-3.5 text-base font-semibold text-ink transition hover:brightness-95">{t.cancel}</button>
-        {hold && (
+        {approver ? (
+          <p className="flex items-start gap-2 text-xs text-graphite"><UserCheck className="mt-0.5 size-4 shrink-0 text-olive" />{fill(t.askNote, who)}</p>
+        ) : hold && (
           <label className="flex items-start gap-2 text-xs text-graphite">
             <input type="checkbox" checked={sure} disabled={left > 0} onChange={(e) => setSure(e.target.checked)} className="mt-0.5 size-4 accent-ink" />
             <span>{left > 0 ? fill(t.wait, { s: left }) : t.confirm}</span>
@@ -240,14 +257,43 @@ export function ShieldScreen({
         )}
         <button disabled={!canPay} onClick={onContinue}
           className="w-full rounded-full border border-mist bg-white py-2.5 text-sm font-medium text-graphite transition hover:bg-fog disabled:opacity-40">
-          {hold ? t.payAnyway : t.cont}
+          {approver ? fill(t.ask, who) : hold ? t.payAnyway : t.cont}
         </button>
       </div>
     </Frame>
   );
 }
 
-export function SafeScreen({ amount, onHome }: { amount: number; onHome: () => void }) {
+/** After "Ask {name} to approve": the request is on the trusted contact's phone; the PIN only opens once they approve. */
+export function WaitingScreen({ approver, amount, payee, approved, onCancel }: {
+  approver: TrustedPerson; amount: number; payee: string; approved: boolean; onCancel: () => void;
+}) {
+  const [lang, setLang] = useShieldLang();
+  const t = UI[lang];
+  const who = { name: approver.name, relation: approver.relation };
+  return (
+    <Frame lang={lang} setLang={setLang}>
+      <div className="flex flex-1 flex-col gap-3 px-4 pb-8 pt-6">
+        <section className={cn(card, "flex flex-col items-center py-8 text-center")}>
+          <span className={cn("flex size-20 items-center justify-center rounded-full", approved ? "bg-tint-leaf" : "bg-sage")}>
+            {approved ? <UserCheck className="size-10 text-leaf" /> : <Hourglass className="size-10 animate-pulse text-olive" />}
+          </span>
+          <span className="mt-4 rounded-full bg-sage px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-olive">{t.sent}</span>
+          <p className="mt-3 font-display text-2xl text-ink">{approved ? fill(t.approved, who) : fill(t.waiting, who)}</p>
+          <p className="mt-2 text-sm text-graphite">{approved ? t.approvedSub : fill(t.waitingSub, who)}</p>
+          <div className="mt-5 flex w-full items-center justify-between gap-3 rounded-2xl bg-fog/70 p-3 text-left text-sm">
+            <span className="min-w-0 truncate font-medium text-ink">{payee}</span>
+            <span className="shrink-0 text-lg font-semibold tnum text-ink">{inr(amount)}</span>
+          </div>
+        </section>
+        {!approved && <p className="rounded-2xl bg-white/70 p-4 text-sm text-graphite">{fill(t.callThem, who)}</p>}
+        <button onClick={onCancel} className="mt-auto w-full rounded-full bg-lime py-3.5 text-base font-semibold text-ink transition hover:brightness-95">{t.cancel}</button>
+      </div>
+    </Frame>
+  );
+}
+
+export function SafeScreen({ amount, onHome, declinedBy }: { amount: number; onHome: () => void; declinedBy?: string }) {
   const [lang, setLang] = useShieldLang();
   const t = UI[lang];
   return (
@@ -256,7 +302,7 @@ export function SafeScreen({ amount, onHome }: { amount: number; onHome: () => v
         <section className={cn(card, "flex flex-col items-center py-8 text-center")}>
           <span className="flex size-20 items-center justify-center rounded-full bg-tint-leaf"><ShieldCheck className="size-10 text-leaf" /></span>
           <span className="mt-4 rounded-full bg-sage px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-olive">{t.stopped}</span>
-          <p className="mt-3 font-display text-3xl text-ink">{t.safeTitle}</p>
+          <p className="mt-3 font-display text-3xl text-ink">{declinedBy ? fill(t.declined, { name: declinedBy }) : t.safeTitle}</p>
           <p className="mt-2 text-lg font-medium text-leaf tnum">{fill(t.safeBody, { amount: inr(amount) })}</p>
         </section>
         <p className="rounded-2xl bg-white/70 p-4 text-sm text-graphite">{t.help}</p>

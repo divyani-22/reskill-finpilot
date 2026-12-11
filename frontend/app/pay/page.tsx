@@ -2,18 +2,19 @@
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, AtSign, Check, Delete, FlaskConical, ImageUp, Landmark, LayoutDashboard, MessageSquareWarning, QrCode, ScanLine, Search, ShieldCheck, X } from "lucide-react";
+import { ArrowLeft, AtSign, Check, Delete, FlaskConical, ImageUp, Landmark, LayoutDashboard, MessageSquareText, MessageSquareWarning, QrCode, ScanLine, Search, ShieldCheck, X } from "lucide-react";
 import { api } from "@/lib/api";
-import type { PayContext, PayRequest, PayResult, ShieldResult } from "@/lib/types";
-import { parseUpi, type UpiTarget } from "@/lib/upi";
+import type { PayContext, PayRequest, PayResult, ShieldResult, TrustedPerson } from "@/lib/types";
+import { buildUpiUri, parseUpi, type UpiTarget } from "@/lib/upi";
 import { cn } from "@/lib/utils";
 import { PaymentHelp, upiRef } from "@/components/pay/PaymentHelp";
-import { CallBar, CheckingScreen, DemoPanel, SafeScreen, ShieldScreen, type Scenario, type SimCall } from "@/components/pay/ScamShield";
+import { CallBar, CheckingScreen, DemoPanel, SafeScreen, ShieldScreen, WaitingScreen, type Scenario, type SimCall } from "@/components/pay/ScamShield";
+import { MessageCheck } from "@/components/pay/MessageCheck";
 
 // FinPilot's own scan-and-pay wallet, built for a demo: no real money moves and nothing talks to a bank.
 const AVATAR_TONES = ["bg-sage text-ink", "bg-tint-lime text-ink", "bg-tint-leaf text-ink", "bg-tint-sky text-ink", "bg-tint-sun text-ink", "bg-ink text-lime"];
 const inr = (v: number) => `₹${v.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
-type Screen = "home" | "scan" | "pay" | "upi" | "checking" | "shield" | "safe" | "pin" | "busy" | "done" | "fail";
+type Screen = "home" | "scan" | "pay" | "upi" | "check" | "checkscan" | "checking" | "shield" | "waiting" | "safe" | "pin" | "busy" | "done" | "fail";
 
 declare global {
   interface Window { BarcodeDetector?: new (o?: { formats: string[] }) => { detect: (s: ImageBitmapSource) => Promise<{ rawValue: string }[]> } }
@@ -196,12 +197,36 @@ function PayApp() {
   const [shield, setShield] = useState<ShieldResult | null>(null);
   const [ack, setAck] = useState<PayRequest["shield_ack"]>("none");
   const [stats, setStats] = useState<{ prevented: number; amount_saved: number } | null>(null);
+  // Family approval: who must approve a held payment, the request sent to them and its answer
+  const [approver, setApprover] = useState<TrustedPerson | null>(null);
+  const [approvalId, setApprovalId] = useState<string | null>(null);
+  const [approved, setApproved] = useState(false);
+  const [declinedBy, setDeclinedBy] = useState("");
+  const [checkText, setCheckText] = useState("");
+  useEffect(() => {
+    if (screen !== "waiting" || !approvalId) return;
+    let live = true;
+    const tick = async () => {
+      const s = await api.approvalStatus(userId, approvalId, code).catch(() => null);
+      if (!live || !s) return;
+      if (s.status === "approved") {
+        setApproved(true);
+        setTimeout(() => { if (live) setScreen("pin"); }, 1400);
+      } else if (s.status === "declined") {
+        setDeclinedBy(approver?.name ?? "");
+        setScreen("safe");
+      }
+    };
+    const id = setInterval(tick, 1500);
+    return () => { live = false; clearInterval(id); };
+  }, [screen, approvalId, userId, code, approver]);
   useEffect(() => {
     if (screen === "home") api.shieldStats(userId, code).then(setStats).catch(() => setStats(null));
   }, [screen, userId, code]);
 
   const found = useCallback((t: UpiTarget, src: PayContext["source"] = "upi_id") => {
     setTarget(t); setAmount(t.amount ? String(t.amount) : ""); setNote(t.note ?? ""); setSource(src); setMessage(null); setScreen("pay");
+    setApprover(null); setApprovalId(null); setApproved(false); setDeclinedBy("");
   }, []);
   const scanned = useCallback((t: UpiTarget) => found(t, "qr"), [found]);
   const toast = (m: string) => { setSnack(m); setTimeout(() => setSnack(""), 2200); };
@@ -218,6 +243,7 @@ function PayApp() {
     setCall(s.call ?? null);
     setSharing(!!s.sharing);
     setTarget(s.target); setAmount(String(s.amount)); setNote(s.note ?? ""); setSource(s.source ?? "upi_id"); setMessage(s.message ?? null);
+    setApprover(null); setApprovalId(null); setApproved(false); setDeclinedBy("");
     setScreen("pay");
   }
 
@@ -227,12 +253,27 @@ function PayApp() {
     setScreen("checking");
     try {
       const [r] = await Promise.all([api.payPrecheck(userId, request(), code), new Promise((ok) => setTimeout(ok, 450))]);
-      if (r.decision === "ALLOW") { setAck("none"); setScreen("pin"); return; }
+      if (r.decision === "ALLOW" && !r.approval.required) { setAck("none"); setScreen("pin"); return; }
       setShield(r);
+      setApprover(r.approval.required ? r.approval.contact : null);
       setScreen("shield");
     } catch (e) {
       const m = e instanceof Error ? e.message : "";
       setError(!m || m.startsWith("API ") || /fetch|network/i.test(m) ? "Could not reach the bank. The payment was not made and no money was sent." : m);
+      setScreen("fail");
+    }
+  }
+
+  /** Held payment and a trusted contact: send it to them instead of paying. */
+  async function askApproval() {
+    if (!shield) return;
+    window.speechSynthesis?.cancel();
+    setAck(shield.decision === "HOLD" ? "hold" : "warn");
+    try {
+      const r = await api.askApproval(userId, request(), code);
+      setApprovalId(r.id); setApproved(false); setScreen("waiting");
+    } catch (e) {
+      setError(e instanceof Error && !e.message.startsWith("API ") ? e.message : "Could not reach your trusted contact. The payment was not made.");
       setScreen("fail");
     }
   }
@@ -249,7 +290,7 @@ function PayApp() {
     setHelp(false);
     setScreen("busy");
     try {
-      const [r] = await Promise.all([api.pay(userId, { ...request(), shield_ack: ack }, code), new Promise((ok) => setTimeout(ok, 1200))]);
+      const [r] = await Promise.all([api.pay(userId, { ...request(), shield_ack: ack, approval_id: approvalId ?? undefined }, code), new Promise((ok) => setTimeout(ok, 1200))]);
       setResult(r);
       setScreen("done");
       loadHistory();
@@ -272,11 +313,29 @@ function PayApp() {
     return (
       <ShieldScreen result={shield} amount={amt} payee={target.name} upiId={target.upiId} message={message} onCall={!!call}
         onHangUp={() => { setCall(null); setSharing(false); }} onCancel={cancelFromShield}
-        onContinue={() => { window.speechSynthesis?.cancel(); setAck(shield.decision === "HOLD" ? "hold" : "warn"); setScreen("pin"); }}
+        approver={approver}
+        onContinue={approver ? askApproval : () => { window.speechSynthesis?.cancel(); setAck(shield.decision === "HOLD" ? "hold" : "warn"); setScreen("pin"); }}
         onReport={async () => { await api.reportVpa(userId, target.upiId, shield.scam_type.title.en, code).catch(() => undefined); }} />
     );
   }
-  if (screen === "safe") return <SafeScreen amount={amt} onHome={() => { setScreen("home"); setTarget(null); setShield(null); }} />;
+  if (screen === "waiting" && approver && target) {
+    return <WaitingScreen approver={approver} amount={amt} payee={target.name} approved={approved} onCancel={cancelFromShield} />;
+  }
+  if (screen === "safe") return <SafeScreen amount={amt} declinedBy={declinedBy || undefined} onHome={() => { setScreen("home"); setTarget(null); setShield(null); setDeclinedBy(""); }} />;
+
+  if (screen === "checkscan") return <Scanner onFound={(t) => { setCheckText(buildUpiUri(t)); setScreen("check"); }} onBack={() => setScreen("check")} />;
+  if (screen === "check") {
+    return (
+      <div className="min-h-dvh pb-10">
+        <header className="flex items-center gap-2 px-4 pb-2 pt-4">
+          <button aria-label="Back" onClick={() => setScreen("home")} className="rounded-full p-2 active:bg-black/10"><ArrowLeft className="size-6" /></button>
+          <span className="font-display text-lg font-medium">FinPilot <span className="text-graphite">Pay</span></span>
+        </header>
+        <MessageCheck className="px-4" userId={userId} code={code} text={checkText} onText={setCheckText} onScan={() => setScreen("checkscan")}
+          onPay={(t, text) => { found({ name: t.name, upiId: t.upi_id, amount: t.amount ?? undefined, note: t.note ?? undefined }, text.startsWith("upi://") ? "qr" : "link"); setMessage(text.startsWith("upi://") ? null : text); }} />
+      </div>
+    );
+  }
   if (screen === "pin" && target) return <PinPad bank={BANK} amount={amt} payee={target.name} onSubmit={pay} onBack={() => setScreen("pay")} />;
 
   if (screen === "busy") {
@@ -385,7 +444,7 @@ function PayApp() {
     ["Scan QR", ScanLine, () => setScreen("scan")],
     ["Pay UPI ID", AtSign, () => setScreen("upi")],
     ["Scam demo", FlaskConical, () => setDemo(true)],
-    ["Shop QRs", QrCode, () => window.open("/pay/qr", "_blank")],
+    ["Check message", MessageSquareText, () => setScreen("check")],
   ];
   return (
     <div className="min-h-dvh pb-32">
@@ -422,6 +481,9 @@ function PayApp() {
           </button>
         ))}
       </section>
+      <a href="/pay/qr" target="_blank" className="mx-4 mt-2 flex items-center justify-center gap-1.5 text-xs text-pewter underline-offset-2 hover:underline">
+        <QrCode className="size-3.5" /> Shop QR codes to test scanning
+      </a>
 
       <section className="mx-4 mt-3 rounded-card bg-white p-5 shadow-sm">
         <h2 className="font-display text-base font-medium">People</h2>

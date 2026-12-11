@@ -333,3 +333,36 @@ class PairRow(SQLModel, table=True):
     user_id: str = Field(index=True)
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     claimed_at: datetime | None = None  # first time the phone app used the code
+
+
+class TrustedContactRow(SQLModel, table=True):
+    """The family member who approves risky phone payments (Scam Shield HOLD, or big ones in elder mode). One per user.
+    `token` is the secret in the approver's link; whoever opens it can approve or decline this user's held payments."""
+
+    __tablename__ = "trusted_contacts"
+
+    id: str = Field(primary_key=True)  # = user_id
+    user_id: str = Field(index=True)
+    name: str
+    relation: str = ""
+    owner_name: str = ""  # how the approver sees the user ("Priya")
+    token: str = Field(index=True)
+    elder_mode: bool = False  # also ask before any payment of `threshold` or more
+    threshold: float = 5000
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class PayApprovalRow(SQLModel, table=True):
+    """A held phone payment waiting for the trusted contact. `payload` keeps the payment and the Scam Shield result as JSON."""
+
+    __tablename__ = "pay_approvals"
+
+    id: str = Field(primary_key=True)
+    user_id: str = Field(index=True)
+    payee_name: str
+    upi_id: str
+    amount: float
+    status: str = "pending"  # pending | approved | declined | used (an approved payment was made with it)
+    payload: str = "{}"
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    decided_at: datetime | None = None

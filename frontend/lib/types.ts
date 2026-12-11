@@ -1094,5 +1094,32 @@ export interface ShieldResult {
 }
 export interface PayRequest {
   payee_name: string; upi_id: string; amount: number; note?: string;
-  context?: PayContext; shield_ack?: "none" | "warn" | "hold";
+  context?: PayContext; shield_ack?: "none" | "warn" | "hold"; approval_id?: string;
+}
+export interface TrustedPerson { name: string; relation: string }
+/** precheck: the decision, and whether the trusted contact must approve before the PIN. */
+export interface PrecheckResult extends ShieldResult {
+  approval: { required: boolean; contact: TrustedPerson | null };
+}
+export interface TrustedContact extends TrustedPerson {
+  owner_name: string; elder_mode: boolean; threshold: number; token: string;
+}
+export type ApprovalStatus = "pending" | "approved" | "declined" | "used";
+export interface ApprovalItem {
+  id: string; payee_name: string; upi_id: string; amount: number; status: ApprovalStatus; created_at: string;
+  shield: ShieldResult | null; context: PayContext | null; note: string | null;
+}
+export interface GuardianInbox { owner_name: string; name: string; relation: string; pending: ApprovalItem[]; recent: ApprovalItem[] }
+/** Message / link / UPI ID / QR checker (backend scam_shield.check_message). */
+export interface MessageCheckResult {
+  verdict: "scam" | "suspicious" | "clear";
+  score: number;
+  scam_type: ShieldResult["scam_type"];
+  reasons: ShieldResult["reasons"];
+  upi_ids: string[];
+  links: string[];
+  amount: number | null;
+  target: { upi_id: string; name: string; amount: number | null; note: string | null } | null;
+  latency_ms: number;
+  checked: string[];
 }

@@ -111,7 +111,6 @@ def assess(
 
     add("limit", "Within UPI limit", "pass" if amount <= UPI_LIMIT else "fail",
         f"{_inr(amount)} against the {_inr(UPI_LIMIT)} per-payment UPI limit.")
-    add("pin", "UPI PIN verified", "pass", "The payment was authorised with the UPI PIN on the device.")
     known = (not out.empty) and out["merchant"].str.casefold().eq(payee.casefold()).any()
     add("payee", "Payee recognised", "pass" if known else "warn",
         f"You have paid {payee} before." if known else f"First payment to {payee} ({upi_id}); no earlier history with this payee.")

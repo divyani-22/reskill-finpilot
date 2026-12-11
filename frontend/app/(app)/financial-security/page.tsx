@@ -9,6 +9,7 @@ import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { FinancialSecurity } from "@/lib/types";
 import { ScamShieldCard } from "@/components/dashboard/ScamShieldCard";
+import { FamilyShieldCard } from "@/components/dashboard/FamilyShieldCard";
 
 const tone = (score: number) => (score >= 75 ? "text-leaf" : score >= 45 ? "text-amber-600" : "text-rose-600");
 const bar = (score: number) => (score >= 75 ? "bg-leaf" : score >= 45 ? "bg-amber-400" : "bg-rose-500");
@@ -104,6 +105,7 @@ export default function FinancialSecurityPage() {
       </div>
 
       <div className="print:hidden"><ScamShieldCard /></div>
+      <div className="print:hidden"><FamilyShieldCard /></div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <Tile title="Where your data is safe or at risk" className="lg:col-span-7">

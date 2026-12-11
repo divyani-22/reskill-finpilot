@@ -98,10 +98,10 @@ export function ScamShieldCard() {
         <p className="text-sm font-medium text-ink">How it decides</p>
         <ul className="space-y-2.5 text-sm text-ink">
           <li className="flex items-start gap-2"><PhoneCall className="mt-0.5 size-4 shrink-0 text-olive" /><span>Reads the moment you pay in: an ongoing call with an unknown number, screen sharing, and the message that sent you to pay.</span></li>
-          <li className="flex items-start gap-2"><ShieldAlert className="mt-0.5 size-4 shrink-0 text-olive" /><span>Spots fake look-alike IDs (amaz0n, sbi-kyc-update), payees posing as police or a bank, and IDs other people reported.</span></li>
+          <li className="flex items-start gap-2"><ShieldAlert className="mt-0.5 size-4 shrink-0 text-olive" /><span>Spots fake look-alike IDs and links (amaz0n, sbi-kyc-update.xyz), requests for your PIN or OTP, payees posing as police or a bank, and IDs other people reported.</span></li>
           <li className="flex items-start gap-2"><Sparkles className="mt-0.5 size-4 shrink-0 text-olive" /><span>Names the scam and explains it in English, Hindi or Marathi, read aloud. Every reason comes from a fixed rule, never from AI.</span></li>
         </ul>
-        <p className="mt-auto text-[11px] text-pewter">Safe everyday payments go straight to the PIN. A held payment can still be made after a 10-second pause and a confirmation.</p>
+        <p className="mt-auto text-[11px] text-pewter">Safe everyday payments go straight to the PIN. A held payment waits for your trusted person to approve it, or, if you have not set one, for a 10-second pause and a confirmation.</p>
       </div>
     </div>
   );

@@ -92,3 +92,56 @@ def test_every_reason_is_written_in_every_language(lang):
 
 def test_fast_enough_for_the_payment_path():
     assert run(9999, "SBI KYC", "sbi-kyc@ybl", on_call=True).latency_ms < 50
+
+
+# ---------------------------------------------------------------- message / link / QR checker
+
+from app.scam_shield import check_message, link_brand  # noqa: E402
+
+
+def _msg(text, **kw):
+    r = check_message(text, **kw)
+    return r.verdict, r.scam_type.key, {x.code for x in r.reasons}
+
+
+def test_message_kyc_sms_with_fake_link():
+    v, kind, codes = _msg("Dear customer your SBI KYC expires today. Update at sbi-kyc-update.xyz or your account will be blocked")
+    assert v == "scam" and kind == "kyc" and {"link_brand", "kw_kyc", "kw_urgent"} <= codes
+
+
+def test_message_refund_qr_is_read_from_the_uri():
+    r = check_message("upi://pay?pa=amaz0n.refund@ybl&pn=Amazon%20Refund&am=4999&tn=Refund%20credit")
+    assert r.verdict == "scam" and r.scam_type.key == "refund"
+    assert r.target and r.target.upi_id == "amaz0n.refund@ybl" and r.target.amount == 4999
+
+
+def test_message_scam_types():
+    assert _msg("Mumbai Crime Branch: parcel with drugs in your name. Pay to cbi.verification@axl immediately or face digital arrest")[1] == "digital_arrest"
+    assert _msg("Hi Maa, this is my new number, phone broken. Send 8000 urgently to rohan.help22@ybl")[1] == "impersonation"
+    assert _msg("Part time job! Earn 3000 daily by liking videos. Pay 500 registration to taskhr@ybl")[:2] == ("scam", "job")
+    assert _msg("Download support app from http://hdfc-help.top/support.apk")[1] == "remote_access"
+    assert _msg("Share the OTP you received to complete your refund")[0] == "scam"
+    assert _msg("rewards.claim99@ybl", reported={"rewards.claim99@ybl"})[1] == "reported"
+
+
+def test_message_everyday_texts_are_clear():
+    for text in ("Dinner was 1,200 total, your share is 400. Send to rahul@demo",
+                 "Your Amazon order has shipped. Track at https://www.amazon.in/orders. Mail me at ravi@gmail.com",
+                 "upi://pay?pa=sharmatea@demo&pn=Sharma%20Tea%20Stall&am=40"):
+        assert _msg(text)[0] == "clear", text
+    r = check_message("Mail ravi@gmail.com about the trip")
+    assert r.upi_ids == []  # an email address is not a UPI ID
+
+
+def test_link_brand_only_flags_fakes():
+    assert link_brand("https://sbi-kyc-update.xyz/x") == "SBI"
+    assert link_brand("hdfcbank.verify-now.com") == "HDFC Bank"
+    assert link_brand("flipkrat-offers.in") == "Flipkart"
+    for real in ("https://www.onlinesbi.sbi", "https://www.amazon.in/orders", "https://www.hdfcbank.com", "https://incometax.gov.in", "policebharti.in"):
+        assert link_brand(real) is None, real
+
+
+def test_message_reasons_in_three_languages():
+    r = check_message("Your electricity will be disconnected tonight. Install this app bit.ly/xyz-bill. Share the OTP.")
+    assert r.reasons and all(set(x.text) == {"en", "hi", "mr"} and all(x.text.values()) for x in r.reasons)
+    assert all(set(r.scam_type.title) == {"en", "hi", "mr"} for _ in [0])

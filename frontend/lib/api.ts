@@ -43,7 +43,7 @@ import type {
   ConnectProfile,
   NotificationItem,
   PlanParams,
-  PayResult, PayReviewItem, PayRequest, ShieldResult,
+  PayResult, PayReviewItem, PayRequest, PrecheckResult, MessageCheckResult, ApprovalStatus, TrustedPerson, TrustedContact, GuardianInbox,
   ForecastRiskQuery,
   ForecastRiskReport,
   PlanResult,
@@ -437,11 +437,25 @@ export const api = {
     apiFetch<PayResult>(`/api/pay/${userId}`, { method: "POST", body: JSON.stringify(body), headers: pairHeader(code) }),
   /** Scam Shield: ALLOW / WARN / HOLD before the PIN. Books nothing. */
   payPrecheck: (userId: string, body: PayRequest, code?: string) =>
-    apiFetch<ShieldResult>(`/api/pay/${userId}/precheck`, { method: "POST", body: JSON.stringify(body), headers: pairHeader(code) }),
+    apiFetch<PrecheckResult>(`/api/pay/${userId}/precheck`, { method: "POST", body: JSON.stringify(body), headers: pairHeader(code) }),
   shieldCancel: (userId: string, body: PayRequest, code?: string) =>
     apiFetch<{ id: string; status: string }>(`/api/pay/${userId}/shield/cancel`, { method: "POST", body: JSON.stringify(body), headers: pairHeader(code) }),
   reportVpa: (userId: string, upi_id: string, reason?: string, code?: string) =>
     apiFetch<{ upi_id: string; reports: number }>(`/api/pay/${userId}/report-vpa`, { method: "POST", body: JSON.stringify({ upi_id, reason }), headers: pairHeader(code) }),
+  checkMessage: (userId: string, text: string, code?: string) =>
+    apiFetch<MessageCheckResult>(`/api/pay/${userId}/check-message`, { method: "POST", body: JSON.stringify({ text }), headers: pairHeader(code) }),
+  askApproval: (userId: string, body: PayRequest, code?: string) =>
+    apiFetch<{ id: string; status: ApprovalStatus; contact: TrustedPerson }>(`/api/pay/${userId}/approvals`, { method: "POST", body: JSON.stringify(body), headers: pairHeader(code) }),
+  approvalStatus: (userId: string, id: string, code?: string) =>
+    liveGet<{ id: string; status: ApprovalStatus }>(`/api/pay/${userId}/approvals/${encodeURIComponent(id)}`, code),
+  trustedContact: (userId: string) => liveGet<TrustedContact | null>(`/api/pay/${userId}/trusted-contact`),
+  setTrustedContact: (userId: string, body: { name: string; relation: string; owner_name?: string; elder_mode: boolean; threshold: number }) =>
+    apiFetch<TrustedContact>(`/api/pay/${userId}/trusted-contact`, { method: "PUT", body: JSON.stringify(body) }),
+  removeTrustedContact: (userId: string) => apiFetch<{ removed: boolean }>(`/api/pay/${userId}/trusted-contact`, { method: "DELETE" }),
+  /** The approver's page: no login, the token in their link is the key. */
+  guardianInbox: (token: string) => liveGet<GuardianInbox>(`/api/guardian/${encodeURIComponent(token)}`),
+  guardianDecide: (token: string, id: string, decision: "approve" | "decline") =>
+    apiFetch<{ id: string; status: ApprovalStatus }>(`/api/guardian/${encodeURIComponent(token)}/approvals/${encodeURIComponent(id)}`, { method: "POST", body: JSON.stringify({ decision }) }),
   shieldStats: (userId: string, code?: string) =>
     liveGet<{ prevented: number; amount_saved: number; registry_size: number }>(`/api/pay/${userId}/shield/stats`, code),
   /** Signed-in website: mint a code so the phone app can pay into this account. */
