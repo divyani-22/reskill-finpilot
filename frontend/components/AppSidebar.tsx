@@ -28,6 +28,7 @@ import {
   Landmark,
   Activity,
   ChartLine,
+  Smartphone,
   type LucideIcon,
 } from "lucide-react";
 import {
@@ -79,6 +80,7 @@ export const NAV_GROUPS: { label: string; tone: string; links: NavLink[] }[] = [
     tone: "text-[#e0540a]",
     links: [
       { href: "/financial-security", label: "Financial Security", icon: ShieldAlert },
+      { href: "/pay", label: "FinPilot Pay", icon: Smartphone },
       { href: "/simulate", label: "Simulate", icon: FlaskConical },
       { href: "/plan", label: "Plan", icon: Route },
       { href: "/forecast-risk", label: "Forecast & Risk", icon: ChartLine },

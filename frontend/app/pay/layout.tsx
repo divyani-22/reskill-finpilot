@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   manifest: "/pay.webmanifest",
   appleWebApp: { capable: true, title: "FinPilot Pay", statusBarStyle: "default" },
 };
-export const viewport: Viewport = { themeColor: "#1a73e8", width: "device-width", initialScale: 1, viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#eceee4", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function PayLayout({ children }: { children: ReactNode }) {
   return children;
