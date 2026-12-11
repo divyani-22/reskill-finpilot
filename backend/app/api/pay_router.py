@@ -198,6 +198,7 @@ def report_vpa(body: ReportBody, user_id: str = Depends(payer)) -> dict:
     row.reports += 1
     row.reasons = (body.reason or row.reasons)[:120]
     store.put(row)
+    store.touch(shield_log.CONSOLE_KEY)
     return {"upi_id": vpa, "reports": row.reports}
 
 

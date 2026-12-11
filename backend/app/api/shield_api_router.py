@@ -10,6 +10,7 @@ Auth: header X-Api-Key. Keys come from SHIELD_API_KEYS (comma-separated); the de
 from __future__ import annotations
 
 import os
+import time
 from datetime import date, datetime, timedelta, timezone
 
 import pandas as pd
@@ -93,11 +94,27 @@ def _mask(user_id: str) -> str:
     return user_id if user_id.startswith("demo-") else f"user-{user_id[-4:]}"
 
 
+_SUMMARY: dict[str, tuple[int, float, dict]] = {}
+_SETTLE = min(store._TTL, 10.0) + 1.0  # after a change, other instances' 5 s read caches may still be stale: rebuild until it settles
+
+
 @router.get("/console/summary")
 def summary(_: str = Depends(api_key)) -> dict:
-    """Everything the bank console shows: volumes, decisions, money kept, latency, scam mix, the live feed and the registry."""
+    """Everything the bank console shows. The console polls every few seconds, so this reads one change marker and
+    rebuilds only after a new decision, outcome or report (keeps a free Firestore plan's daily reads intact)."""
+    ver = store.live_version(shield_log.CONSOLE_KEY)
+    hit = _SUMMARY.get("console")
+    if hit and hit[0] == ver and hit[1] >= ver / 1000 + _SETTLE:
+        return hit[2]
+    out = _build_summary()
+    _SUMMARY["console"] = (ver, time.time(), out)
+    return out
+
+
+def _build_summary() -> dict:
+    """Volumes, decisions, money kept, latency, scam mix, the live feed and the registry."""
     rows = sorted(store.query(ShieldAssessmentRow), key=lambda r: _aware(r.created_at), reverse=True)
-    prevented = [r for r in store.query(PaymentReviewRow) if r.status == "prevented"]
+    prevented = store.query(PaymentReviewRow, status="prevented")
     lat = sorted(r.latency_ms for r in rows) or [0.0]
     pick = lambda q: round(lat[min(len(lat) - 1, int(round(q * (len(lat) - 1))))], 2)  # noqa: E731
     flagged = [r for r in rows if r.decision != "ALLOW"]
@@ -141,6 +158,7 @@ def mark_mule(body: MuleBody, _: str = Depends(api_key)) -> dict:
     row.reports += 1
     row.reasons = body.reason[:120]
     store.put(row)
+    store.touch(shield_log.CONSOLE_KEY)
     return {"upi_id": vpa, "reports": row.reports}
 
 

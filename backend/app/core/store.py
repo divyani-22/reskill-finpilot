@@ -50,6 +50,19 @@ def _touch_live(rows) -> None:
             logger.warning("live marker not updated: %s", exc)
 
 
+def touch(key: str) -> None:
+    """Move a shared change marker that is not tied to one user (e.g. the bank console's feed), on every instance."""
+    global _writes
+    db = _db()
+    if db is None:
+        _writes += 1
+        return
+    try:
+        db.collection("live_versions").document(key).set({"v": time.time_ns() // 1_000_000})
+    except Exception as exc:  # never fail a real write because the marker failed
+        logger.warning("live marker %s not updated: %s", key, exc)
+
+
 def live_version(user_id: str) -> int:
     """Changes whenever any of this user's data is written, on any instance; falls back to the local counter without Firestore."""
     db = _db()

@@ -8,6 +8,8 @@ from app.core import store
 from app.models import ShieldAssessmentRow
 from app.scam_shield import PayContext, ShieldResult
 
+CONSOLE_KEY = "_shield_console"  # one marker the bank console polls (1 read) instead of re-reading every decision
+
 
 def _aware(d: datetime) -> datetime:
     return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
@@ -20,6 +22,7 @@ def log(result: ShieldResult, *, source: str, user_id: str, amount: float, payee
         top_reason=result.reasons[0].text["en"] if result.reasons else "", on_call=ctx.on_call, latency_ms=result.latency_ms,
     )
     store.put(row)
+    store.touch(CONSOLE_KEY)
     return row.id
 
 
@@ -32,3 +35,4 @@ def mark(user_id: str, upi_id: str, amount: float, outcome: str) -> None:
         row = max(rows, key=lambda r: _aware(r.created_at))
         row.outcome = outcome
         store.put(row)
+        store.touch(CONSOLE_KEY)
