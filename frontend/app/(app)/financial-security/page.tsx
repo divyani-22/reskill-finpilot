@@ -8,6 +8,7 @@ import { useAsync, useUserId } from "@/lib/hooks";
 import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { FinancialSecurity } from "@/lib/types";
+import { ScamShieldCard } from "@/components/dashboard/ScamShieldCard";
 
 const tone = (score: number) => (score >= 75 ? "text-leaf" : score >= 45 ? "text-amber-600" : "text-rose-600");
 const bar = (score: number) => (score >= 75 ? "bg-leaf" : score >= 45 ? "bg-amber-400" : "bg-rose-500");
@@ -56,7 +57,7 @@ export default function FinancialSecurityPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-3xl text-ink">Financial Security</h1>
-          <p className="text-sm text-graphite">How safe your own money data looks: duplicates, odd payments, look-alike merchants and more. {d.generated_at}</p>
+          <p className="text-sm text-graphite">Scams stopped before you pay, and how safe your own money data looks: duplicates, odd payments, look-alike merchants and more. {d.generated_at}</p>
         </div>
         <div className="flex gap-2 print:hidden">
           <Link href="/evidence-room" className="inline-flex items-center gap-1.5 rounded-full border border-mist bg-white px-4 py-2 text-sm text-ink hover:bg-fog">
@@ -101,6 +102,8 @@ export default function FinancialSecurityPage() {
           })()}
         </Tile>
       </div>
+
+      <div className="print:hidden"><ScamShieldCard /></div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <Tile title="Where your data is safe or at risk" className="lg:col-span-7">

@@ -1066,7 +1066,9 @@ export interface PayImpact {
 }
 export interface PayReview {
   id: string; heavy: boolean; verdict: "secure" | "review" | "suspicious"; headline: string;
-  checks: PayCheck[]; impact: PayImpact; insights: string[];
+  checks: PayCheck[]; impact: PayImpact | null; insights: string[];
+  /** Present when Scam Shield warned about or stopped this payment. */
+  shield?: ShieldResult;
 }
 export interface PayReviewItem {
   id: string; payee_name: string; amount: number; status: "open" | "confirmed" | "reported" | "blocked" | "prevented"; created_at: string; review: PayReview;

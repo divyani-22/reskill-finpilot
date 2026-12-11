@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Eye, EyeOff } from "lucide-react";
@@ -30,6 +30,27 @@ function GoogleIcon() {
       <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
       <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
     </svg>
+  );
+}
+
+/** The brand video is not in the repository (.gitignore drops *.mp4): when it is missing, show the FinPilot mark instead of an empty box. */
+function HeroVideo() {
+  const [failed, setFailed] = useState(false);
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    // the load can fail before React attaches onError, so check once after mount too
+    if (ref.current?.error) setFailed(true);
+  }, []);
+  if (failed) {
+    return (
+      <div className="flex size-full items-center justify-center bg-white/40" aria-hidden>
+        {/* eslint-disable-next-line @next/next/no-img-element -- static brand mark */}
+        <img src="/logo-stacked.svg" alt="" className="w-1/2 max-w-64 opacity-90" />
+      </div>
+    );
+  }
+  return (
+    <video ref={ref} className="pointer-events-none size-full object-cover" src="/media/moov.mp4" autoPlay loop muted playsInline aria-hidden onError={() => setFailed(true)} />
   );
 }
 
@@ -134,15 +155,7 @@ export default function LoginPage() {
           <p className="mt-3 text-ink/70">FinPilot connects to your accounts and does the rest.</p>
         </div>
         <div className="relative min-h-0 flex-1 overflow-hidden rounded-3xl">
-          <video
-            className="pointer-events-none size-full object-cover"
-            src="/media/moov.mp4"
-            autoPlay
-            loop
-            muted
-            playsInline
-            aria-hidden
-          />
+          <HeroVideo />
         </div>
         <p className="relative text-xs text-ink/60">Demo build. Sample data only.</p>
       </div>

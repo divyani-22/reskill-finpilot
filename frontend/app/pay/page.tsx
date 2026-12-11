@@ -2,13 +2,13 @@
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowLeftRight, AtSign, Check, ChevronDown, Delete, FlaskConical, ImageUp, Landmark, MessageSquareWarning, Phone, QrCode, Receipt, ScanLine, Search, ShieldCheck, Smartphone, Users, X } from "lucide-react";
+import { ArrowLeft, ArrowLeftRight, AtSign, Check, ChevronDown, Delete, FlaskConical, ImageUp, Landmark, MessageSquareWarning, Phone, QrCode, Receipt, ScanLine, Search, Smartphone, Users, X } from "lucide-react";
 import { api } from "@/lib/api";
 import type { PayContext, PayRequest, PayResult, ShieldResult } from "@/lib/types";
 import { parseUpi, type UpiTarget } from "@/lib/upi";
 import { cn } from "@/lib/utils";
 import { PaymentHelp, upiRef } from "@/components/pay/PaymentHelp";
-import { CallBar, DemoPanel, SafeScreen, ShieldScreen, type Scenario, type SimCall } from "@/components/pay/ScamShield";
+import { CallBar, CheckingScreen, DemoPanel, SafeScreen, ShieldScreen, type Scenario, type SimCall } from "@/components/pay/ScamShield";
 
 // A look-alike of the familiar scan-and-pay flow, built for a demo: no real money moves and nothing talks to a bank.
 const BLUE = "#1a73e8";
@@ -264,15 +264,7 @@ function PayApp() {
   function view() {
   if (screen === "scan") return <Scanner onFound={scanned} onBack={() => setScreen("home")} />;
 
-  if (screen === "checking" && target) {
-    return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-white px-8 text-center">
-        <ShieldCheck className="size-14 animate-pulse text-[#1a73e8]" />
-        <p className="text-base font-medium text-[#202124]">Scam Shield is checking this payment</p>
-        <p className="text-sm text-[#5f6368]">Before you enter your PIN</p>
-      </div>
-    );
-  }
+  if (screen === "checking" && target) return <CheckingScreen />;
   if (screen === "shield" && shield && target) {
     return (
       <ShieldScreen result={shield} amount={amt} payee={target.name} upiId={target.upiId} message={message} onCall={!!call}

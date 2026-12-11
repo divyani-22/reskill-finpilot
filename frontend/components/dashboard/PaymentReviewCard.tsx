@@ -12,7 +12,7 @@ import { Input } from "@/components/shadcn/input";
 import { PaymentHelp, upiRef } from "@/components/pay/PaymentHelp";
 
 /** Phone payments: your per-payment limit, payments that were refused (with why), and refund/cancel help for the latest completed one.
- * Normal payments are never flagged; only a payment above your balance or your limit is stopped. */
+ * Scam Shield (see ScamShieldCard) checks every payment before the PIN; on top of that a payment above your balance or your limit is stopped. */
 export function PaymentReviewCard() {
   const userId = useUserId();
   const { data: reviews } = useAsync(useCallback(() => api.payReviews(userId, 3), [userId]), [userId]);
@@ -50,7 +50,7 @@ export function PaymentReviewCard() {
           <span className="flex size-9 items-center justify-center rounded-full bg-sage"><Smartphone className="size-5" /></span>
           <div>
             <h2 className="font-display text-lg font-medium text-ink">Phone payment limit</h2>
-            <p className="text-sm text-graphite">Payments go through as normal. Only a payment above your balance or this limit is stopped.</p>
+            <p className="text-sm text-graphite">Scam Shield checks every phone payment before the PIN. A payment above your balance or this limit is also stopped.</p>
           </div>
         </div>
 

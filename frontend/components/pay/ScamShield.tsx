@@ -1,46 +1,53 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { FlaskConical, Flag, MessageSquareWarning, MonitorUp, Phone, PhoneOff, ShieldAlert, ShieldCheck, TriangleAlert, Volume2, X } from "lucide-react";
+import { Flag, FlaskConical, MessageSquareWarning, MonitorUp, Phone, PhoneOff, ShieldAlert, ShieldCheck, Sparkles, TriangleAlert, Volume2, X } from "lucide-react";
 import type { PayContext, ShieldLang, ShieldResult } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-/** Scam Shield screens for the demo pay app. Every sentence about the risk comes from the backend's rules
- * (app/scam_shield.py), written in advance in English, Hindi and Marathi; only the button labels live here. */
+/** Scam Shield screens. They sit inside the demo wallet the way a FinPilot SDK would sit inside any UPI app, so they use
+ * FinPilot's own design (sage canvas, white cards, Outfit headings, lime actions), not the wallet's. Every sentence about
+ * the risk comes from the backend's rules (app/scam_shield.py), written in advance in English, Hindi and Marathi. */
 
 const inr = (v: number) => `₹${v.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 const LANG_KEY = "finpilot:shield_lang";
 
 const UI: Record<ShieldLang, Record<string, string>> = {
   en: {
-    hold: "Payment stopped", warn: "Check before you pay", risk: "Risk", why: "Why", what: "What to do",
-    cancel: "Cancel payment", cont: "I know this person, continue", payAnyway: "Pay anyway",
+    brand: "Scam Shield", hold: "Payment stopped", warn: "Check before you pay", risk: "Scam risk", why: "Why FinPilot stopped this",
+    whyWarn: "What FinPilot noticed", what: "What to do", cancel: "Cancel payment", cont: "I know this person, continue", payAnyway: "Pay anyway",
     confirm: "No one on a call or message told me to make this payment.", wait: "You can decide in {s}s",
-    listen: "Listen", hangup: "End call", report: "Report this UPI ID", reported: "Reported. Thank you for protecting others.",
-    checked: "{n} checks in {ms} ms, before your PIN", paying: "Paying", more: "Show all reasons", fewer: "Show fewer",
+    listen: "Listen", hangup: "End the call", report: "Report this UPI ID", reported: "Reported. Thank you for protecting others.",
+    checked: "{n} checks in {ms} ms on this phone, before your PIN. Every reason comes from a fixed rule, not AI.",
+    paying: "Paying", to: "to", more: "Show all reasons", fewer: "Show fewer", high: "High", medium: "Medium",
     msg: "The message that came with this payment",
-    safeTitle: "Payment cancelled", safeBody: "{amount} is still in your account.", help: "Already lost money to a scam? Call 1930 or report at cybercrime.gov.in.",
-    home: "Back to home",
+    checking: "Checking this payment", checkingSub: "Before you enter your PIN",
+    safeTitle: "Payment cancelled", safeBody: "{amount} is still in your account.", help: "Already lost money to a scam? Call 1930 or report it at cybercrime.gov.in.",
+    home: "Back to home", stopped: "Stopped by Scam Shield",
   },
   hi: {
-    hold: "भुगतान रोका गया", warn: "भुगतान से पहले जाँच लें", risk: "जोखिम", why: "क्यों", what: "क्या करें",
-    cancel: "भुगतान रद्द करें", cont: "मैं इस व्यक्ति को जानता/जानती हूँ, आगे बढ़ें", payAnyway: "फिर भी भुगतान करें",
+    brand: "स्कैम शील्ड", hold: "भुगतान रोका गया", warn: "भुगतान से पहले जाँच लें", risk: "ठगी का जोखिम", why: "FinPilot ने इसे क्यों रोका",
+    whyWarn: "FinPilot ने क्या देखा", what: "क्या करें", cancel: "भुगतान रद्द करें", cont: "मैं इस व्यक्ति को जानता/जानती हूँ, आगे बढ़ें", payAnyway: "फिर भी भुगतान करें",
     confirm: "किसी कॉल या संदेश ने मुझे यह भुगतान करने को नहीं कहा।", wait: "{s} सेकंड में आप फ़ैसला कर सकते हैं",
     listen: "सुनें", hangup: "कॉल काटें", report: "इस UPI ID की रिपोर्ट करें", reported: "रिपोर्ट हो गई। दूसरों को बचाने के लिए धन्यवाद।",
-    checked: "PIN से पहले {ms} ms में {n} जाँच", paying: "भुगतान", more: "सभी कारण देखें", fewer: "कम देखें",
+    checked: "PIN से पहले इसी फ़ोन पर {ms} ms में {n} जाँच। हर कारण एक तय नियम से आता है, AI से नहीं।",
+    paying: "भुगतान", to: "को", more: "सभी कारण देखें", fewer: "कम देखें", high: "ज़्यादा", medium: "मध्यम",
     msg: "इस भुगतान के साथ आया संदेश",
+    checking: "इस भुगतान की जाँच हो रही है", checkingSub: "आपके PIN डालने से पहले",
     safeTitle: "भुगतान रद्द हुआ", safeBody: "{amount} अभी भी आपके खाते में है।", help: "ठगी में पैसे गँवा दिए? 1930 पर कॉल करें या cybercrime.gov.in पर रिपोर्ट करें।",
-    home: "होम पर जाएँ",
+    home: "होम पर जाएँ", stopped: "स्कैम शील्ड ने रोका",
   },
   mr: {
-    hold: "पेमेंट थांबवले", warn: "पैसे पाठवण्याआधी तपासा", risk: "धोका", why: "का", what: "काय करावे",
-    cancel: "पेमेंट रद्द करा", cont: "मी या व्यक्तीला ओळखतो/ओळखते, पुढे चला", payAnyway: "तरीही पैसे पाठवा",
+    brand: "स्कॅम शील्ड", hold: "पेमेंट थांबवले", warn: "पैसे पाठवण्याआधी तपासा", risk: "फसवणुकीचा धोका", why: "FinPilot ने हे का थांबवले",
+    whyWarn: "FinPilot ला काय दिसले", what: "काय करावे", cancel: "पेमेंट रद्द करा", cont: "मी या व्यक्तीला ओळखतो/ओळखते, पुढे चला", payAnyway: "तरीही पैसे पाठवा",
     confirm: "कोणत्याही कॉल किंवा संदेशाने मला हे पेमेंट करायला सांगितले नाही.", wait: "{s} सेकंदांत तुम्ही निर्णय घेऊ शकता",
     listen: "ऐका", hangup: "कॉल बंद करा", report: "या UPI ID ची तक्रार करा", reported: "तक्रार नोंदवली. इतरांचे रक्षण केल्याबद्दल धन्यवाद.",
-    checked: "PIN आधी {ms} ms मध्ये {n} तपासण्या", paying: "पेमेंट", more: "सर्व कारणे पाहा", fewer: "कमी पाहा",
+    checked: "PIN आधी याच फोनवर {ms} ms मध्ये {n} तपासण्या. प्रत्येक कारण ठरलेल्या नियमातून येते, AI मधून नाही.",
+    paying: "पेमेंट", to: "ला", more: "सर्व कारणे पाहा", fewer: "कमी पाहा", high: "जास्त", medium: "मध्यम",
     msg: "या पेमेंटसोबत आलेला संदेश",
+    checking: "या पेमेंटची तपासणी सुरू आहे", checkingSub: "तुम्ही PIN टाकण्याआधी",
     safeTitle: "पेमेंट रद्द झाले", safeBody: "{amount} अजूनही तुमच्या खात्यात आहेत.", help: "फसवणुकीत पैसे गमावले? 1930 वर कॉल करा किंवा cybercrime.gov.in वर तक्रार करा.",
-    home: "होमवर जा",
+    home: "होमवर जा", stopped: "स्कॅम शील्डने थांबवले",
   },
 };
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k] ?? ""));
@@ -70,16 +77,48 @@ export function speak(text: string, lang: ShieldLang) {
   synth.speak(u);
 }
 
-function LangTabs({ lang, setLang, dark }: { lang: ShieldLang; setLang: (l: ShieldLang) => void; dark?: boolean }) {
+/** The FinPilot frame every Scam Shield screen shares: sage canvas, logo, product name, language switch. */
+function Frame({ lang, setLang, children }: { lang: ShieldLang; setLang: (l: ShieldLang) => void; children: React.ReactNode }) {
   return (
-    <div className={cn("flex rounded-full p-1 text-xs font-medium", dark ? "bg-black/20" : "bg-[#f1f3f4]")} role="tablist" aria-label="Language">
-      {([["en", "English"], ["hi", "हिंदी"], ["mr", "मराठी"]] as const).map(([k, label]) => (
-        <button key={k} role="tab" aria-selected={lang === k} onClick={() => setLang(k)}
-          className={cn("rounded-full px-3 py-1.5", lang === k ? (dark ? "bg-white text-[#202124]" : "bg-white text-[#202124] shadow") : dark ? "text-white/85" : "text-[#5f6368]")}>
+    <div className="flex min-h-dvh flex-col bg-background font-sans text-ink">
+      <header className="flex items-center justify-between gap-3 px-4 pb-2 pt-4">
+        <span className="flex items-center gap-2">
+          {/* eslint-disable-next-line @next/next/no-img-element -- static brand mark */}
+          <img src="/logo-mark.svg" alt="" className="size-7" />
+          <span className="font-display text-lg font-medium leading-none">FinPilot <span className="text-graphite">{UI[lang].brand}</span></span>
+        </span>
+        <LangTabs lang={lang} setLang={setLang} />
+      </header>
+      {children}
+    </div>
+  );
+}
+
+function LangTabs({ lang, setLang }: { lang: ShieldLang; setLang: (l: ShieldLang) => void }) {
+  return (
+    <div className="flex rounded-full border border-mist bg-white p-0.5 text-xs font-medium" role="tablist" aria-label="Language">
+      {([["en", "EN"], ["hi", "हिं"], ["mr", "मरा"]] as const).map(([k, label]) => (
+        <button key={k} role="tab" aria-selected={lang === k} aria-label={{ en: "English", hi: "हिंदी", mr: "मराठी" }[k]} onClick={() => setLang(k)}
+          className={cn("rounded-full px-2.5 py-1 transition-colors", lang === k ? "bg-lime text-ink" : "text-graphite hover:text-ink")}>
           {label}
         </button>
       ))}
     </div>
+  );
+}
+
+const card = "rounded-card bg-white p-5 shadow-sm";
+
+export function CheckingScreen() {
+  const [lang, setLang] = useShieldLang();
+  return (
+    <Frame lang={lang} setLang={setLang}>
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 px-8 text-center">
+        <span className="flex size-20 items-center justify-center rounded-full bg-sage"><ShieldCheck className="size-10 animate-pulse text-olive" /></span>
+        <p className="font-display text-xl">{UI[lang].checking}</p>
+        <p className="text-sm text-graphite">{UI[lang].checkingSub}</p>
+      </div>
+    </Frame>
   );
 }
 
@@ -113,85 +152,98 @@ export function ShieldScreen({
   useEffect(() => () => window.speechSynthesis?.cancel(), []);
 
   const reasons = all ? result.reasons : result.reasons.slice(0, 3);
-  const tone = hold ? "bg-[#c5221f]" : "bg-[#e37400]";
   const canPay = hold ? left <= 0 && sure : true;
 
   return (
-    <div className="flex min-h-dvh flex-col bg-white text-[#202124]">
-      <div className={cn("px-5 pb-6 pt-4 text-white", tone)}>
-        <div className="flex items-center justify-between">
-          <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-white/90"><ShieldAlert className="size-4" /> FinPilot Scam Shield</span>
-          <LangTabs lang={lang} setLang={setLang} dark />
-        </div>
-        <div className="mt-5 flex items-start gap-3">
-          {hold ? <ShieldAlert className="size-11 shrink-0" /> : <TriangleAlert className="size-11 shrink-0" />}
-          <div className="min-w-0">
-            <p className="text-sm font-medium text-white/90">{hold ? t.hold : t.warn}</p>
-            <h1 className="mt-0.5 text-2xl font-semibold leading-tight">{result.scam_type.title[lang]}</h1>
+    <Frame lang={lang} setLang={setLang}>
+      <div className="flex-1 space-y-3 px-4 pb-4 pt-2">
+        <section className={card}>
+          <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide",
+            hold ? "bg-rose-100 text-rose-700" : "bg-amber-100 text-amber-700")}>
+            {hold ? <ShieldAlert className="size-3.5" /> : <TriangleAlert className="size-3.5" />} {hold ? t.hold : t.warn}
+          </span>
+          <h1 className="mt-3 font-display text-[26px] leading-tight text-ink">{result.scam_type.title[lang]}</h1>
+          <div className="mt-4 flex items-center gap-3 text-sm">
+            <span className="text-graphite">{t.risk}</span>
+            <div className="h-2 flex-1 overflow-hidden rounded-full bg-sage">
+              <div className={cn("h-full rounded-full", hold ? "bg-rose-500" : "bg-amber-400")} style={{ width: `${result.score}%` }} />
+            </div>
+            <span className={cn("font-semibold tnum", hold ? "text-rose-600" : "text-amber-600")}>{result.score}/100</span>
           </div>
-        </div>
-        <div className="mt-4 flex items-center gap-3 text-sm">
-          <span className="text-white/90">{t.risk}</span>
-          <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/25"><div className="h-full rounded-full bg-white" style={{ width: `${result.score}%` }} /></div>
-          <span className="font-semibold tabular-nums">{result.score}/100</span>
-        </div>
-        <p className="mt-3 text-sm text-white/90">{t.paying} <b>{inr(amount)}</b> → {payee} <span className="text-white/75">({upiId})</span></p>
-      </div>
+          <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-fog/70 p-3 text-sm">
+            <div className="min-w-0">
+              <p className="truncate font-medium text-ink">{payee}</p>
+              <p className="truncate text-xs text-graphite">{upiId}</p>
+            </div>
+            <p className="shrink-0 text-xl font-semibold tnum text-ink">{inr(amount)}</p>
+          </div>
+          {onCall && (
+            <button onClick={onHangUp} className="mt-3 flex w-full items-center justify-center gap-2 rounded-full bg-rose-600 py-3 text-sm font-semibold text-white transition hover:bg-rose-700">
+              <PhoneOff className="size-4" /> {t.hangup}
+            </button>
+          )}
+        </section>
 
-      <div className="flex-1 space-y-4 px-5 py-5">
-        {onCall && (
-          <button onClick={onHangUp} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#c5221f] py-3 text-base font-semibold text-white active:opacity-80">
-            <PhoneOff className="size-5" /> {t.hangup}
-          </button>
-        )}
-        <section>
-          <div className="flex items-center justify-between">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#5f6368]">{t.why}</h2>
-            <button onClick={() => speak(script, lang)} className="flex items-center gap-1.5 rounded-full border border-[#dadce0] px-3 py-1 text-xs font-medium text-[#1a73e8]"><Volume2 className="size-4" /> {t.listen}</button>
+        <section className={card}>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-medium text-ink">{hold ? t.why : t.whyWarn}</h2>
+            <button onClick={() => speak(script, lang)} className="inline-flex items-center gap-1.5 rounded-full border border-mist bg-white px-3 py-1.5 text-xs text-ink hover:bg-fog">
+              <Volume2 className="size-3.5" /> {t.listen}
+            </button>
           </div>
-          <ul className="mt-2 space-y-2">
+          <ul className="mt-3 space-y-2">
             {reasons.map((r) => (
-              <li key={r.code} className="flex gap-2.5 rounded-xl bg-[#fce8e6] p-3 text-[15px] leading-snug">
-                <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", r.weight >= 30 ? "bg-[#c5221f]" : "bg-[#e37400]")} />
-                <span>{r.text[lang]}</span>
+              <li key={r.code} className="flex items-start gap-3 rounded-2xl bg-fog/60 p-3 text-sm">
+                <span className={cn("mt-0.5 shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase",
+                  r.weight >= 30 ? "bg-rose-100 text-rose-700" : "bg-amber-100 text-amber-700")}>{r.weight >= 30 ? t.high : t.medium}</span>
+                <span className="leading-snug text-ink">{r.text[lang]}</span>
               </li>
             ))}
           </ul>
           {result.reasons.length > 3 && (
-            <button onClick={() => setAll((a) => !a)} className="mt-2 text-sm text-[#1a73e8]">{all ? t.fewer : `${t.more} (${result.reasons.length})`}</button>
+            <button onClick={() => setAll((a) => !a)} className="mt-2 text-xs font-medium text-graphite underline-offset-2 hover:underline">
+              {all ? t.fewer : `${t.more} (${result.reasons.length})`}
+            </button>
           )}
         </section>
-        {message && (
-          <section className="rounded-xl border border-[#dadce0] p-3">
-            <p className="flex items-center gap-1.5 text-xs font-semibold text-[#5f6368]"><MessageSquareWarning className="size-4" /> {t.msg}</p>
-            <p className="mt-1 text-sm italic text-[#3c4043]">&ldquo;{message}&rdquo;</p>
-          </section>
-        )}
+
         {result.scam_type.advice[lang] && (
-          <section className="rounded-xl bg-[#e6f4ea] p-3">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-[#137333]">{t.what}</h2>
-            <p className="mt-1 text-[15px] font-medium leading-snug text-[#0d652d]">{result.scam_type.advice[lang]}</p>
+          <section className={cn(card, "bg-tint-lime/70")}>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-olive">{t.what}</p>
+            <p className="mt-1.5 flex items-start gap-2 text-[15px] font-medium leading-snug text-ink"><Sparkles className="mt-0.5 size-4 shrink-0 text-olive" />{result.scam_type.advice[lang]}</p>
           </section>
         )}
-        <button disabled={reported} onClick={async () => { await onReport(); setReported(true); }} className="flex items-center gap-1.5 text-sm font-medium text-[#c5221f] disabled:text-[#137333]">
-          <Flag className="size-4" /> {reported ? t.reported : t.report}
-        </button>
-        <p className="text-[11px] text-[#80868b]">{fill(t.checked, { n: result.checked.length, ms: result.latency_ms })}</p>
+
+        {message && (
+          <section className={card}>
+            <p className="flex items-center gap-1.5 text-xs font-medium text-graphite"><MessageSquareWarning className="size-4" /> {t.msg}</p>
+            <p className="mt-2 rounded-2xl bg-fog/60 p-3 text-sm italic text-ink">&ldquo;{message}&rdquo;</p>
+          </section>
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+          <button disabled={reported} onClick={async () => { await onReport(); setReported(true); }}
+            className={cn("inline-flex items-center gap-1.5 text-xs font-medium", reported ? "text-leaf" : "text-rose-600 hover:underline")}>
+            {reported ? <ShieldCheck className="size-3.5" /> : <Flag className="size-3.5" />} {reported ? t.reported : t.report}
+          </button>
+        </div>
+        <p className="px-1 text-[11px] leading-relaxed text-pewter">{fill(t.checked, { n: result.checked.length, ms: result.latency_ms })}</p>
       </div>
 
-      <div className="space-y-3 border-t border-[#e8eaed] px-5 pb-8 pt-4">
-        <button onClick={onCancel} className="w-full rounded-full bg-[#1a73e8] py-3.5 text-base font-semibold text-white active:opacity-80">{t.cancel}</button>
+      <div className="sticky bottom-0 space-y-3 border-t border-mist bg-white/90 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4 backdrop-blur">
+        <button onClick={onCancel} className="w-full rounded-full bg-lime py-3.5 text-base font-semibold text-ink transition hover:brightness-95">{t.cancel}</button>
         {hold && (
-          <label className="flex items-start gap-2 text-xs text-[#5f6368]">
-            <input type="checkbox" checked={sure} disabled={left > 0} onChange={(e) => setSure(e.target.checked)} className="mt-0.5 size-4" />
+          <label className="flex items-start gap-2 text-xs text-graphite">
+            <input type="checkbox" checked={sure} disabled={left > 0} onChange={(e) => setSure(e.target.checked)} className="mt-0.5 size-4 accent-ink" />
             <span>{left > 0 ? fill(t.wait, { s: left }) : t.confirm}</span>
           </label>
         )}
-        <button disabled={!canPay} onClick={onContinue} className="w-full py-2 text-sm font-medium text-[#5f6368] underline-offset-2 hover:underline disabled:opacity-40">
+        <button disabled={!canPay} onClick={onContinue}
+          className="w-full rounded-full border border-mist bg-white py-2.5 text-sm font-medium text-graphite transition hover:bg-fog disabled:opacity-40">
           {hold ? t.payAnyway : t.cont}
         </button>
       </div>
-    </div>
+    </Frame>
   );
 }
 
@@ -199,18 +251,22 @@ export function SafeScreen({ amount, onHome }: { amount: number; onHome: () => v
   const [lang, setLang] = useShieldLang();
   const t = UI[lang];
   return (
-    <div className="flex min-h-dvh flex-col items-center bg-white px-6 pt-10 text-center text-[#202124]">
-      <LangTabs lang={lang} setLang={setLang} />
-      <div className="mt-12 flex size-20 items-center justify-center rounded-full bg-[#137333]"><ShieldCheck className="size-11 text-white" /></div>
-      <p className="mt-6 text-2xl font-semibold">{t.safeTitle}</p>
-      <p className="mt-2 text-lg text-[#137333]">{fill(t.safeBody, { amount: inr(amount) })}</p>
-      <p className="mt-8 rounded-xl bg-[#f1f3f4] p-4 text-sm text-[#3c4043]">{t.help}</p>
-      <button onClick={onHome} className="mt-auto mb-8 w-full rounded-full bg-[#1a73e8] py-3.5 text-base font-medium text-white">{t.home}</button>
-    </div>
+    <Frame lang={lang} setLang={setLang}>
+      <div className="flex flex-1 flex-col gap-3 px-4 pb-8 pt-6">
+        <section className={cn(card, "flex flex-col items-center py-8 text-center")}>
+          <span className="flex size-20 items-center justify-center rounded-full bg-tint-leaf"><ShieldCheck className="size-10 text-leaf" /></span>
+          <span className="mt-4 rounded-full bg-sage px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-olive">{t.stopped}</span>
+          <p className="mt-3 font-display text-3xl text-ink">{t.safeTitle}</p>
+          <p className="mt-2 text-lg font-medium text-leaf tnum">{fill(t.safeBody, { amount: inr(amount) })}</p>
+        </section>
+        <p className="rounded-2xl bg-white/70 p-4 text-sm text-graphite">{t.help}</p>
+        <button onClick={onHome} className="mt-auto w-full rounded-full bg-lime py-3.5 text-base font-semibold text-ink transition hover:brightness-95">{t.home}</button>
+      </div>
+    </Frame>
   );
 }
 
-/** Android-style "call in progress" bar. In a real wallet the OS reports the call; here the demo panel simulates it. */
+/** Android-style "call in progress" bar. This is the phone's own UI (the OS reports the call in a real wallet), so it keeps the system look. */
 export function CallBar({ call, sharing, onEnd }: { call: SimCall | null; sharing: boolean; onEnd: () => void }) {
   const [secs, setSecs] = useState(0);
   useEffect(() => {
@@ -281,29 +337,36 @@ export function DemoPanel({ call, sharing, onCall, onSharing, onScenario, onClos
   call: SimCall | null; sharing: boolean; onCall: (c: SimCall | null) => void; onSharing: (v: boolean) => void;
   onScenario: (s: Scenario) => void; onClose: () => void;
 }) {
+  const toggle = (on: boolean) => cn("rounded-2xl p-3 text-left text-xs font-medium transition", on ? "bg-lime text-ink" : "bg-fog/70 text-ink hover:bg-sage/60");
   return (
-    <div className="fixed inset-0 z-40 flex items-end bg-black/40" onClick={onClose}>
-      <div className="mx-auto max-h-[85dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-5 pb-8 text-[#202124]" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-40 flex items-end bg-ink/40 font-sans" onClick={onClose}>
+      <div className="mx-auto max-h-[88dvh] w-full max-w-md overflow-y-auto rounded-t-[28px] bg-white p-5 pb-8 text-ink shadow-xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
-          <h2 className="flex items-center gap-2 text-lg font-semibold"><FlaskConical className="size-5 text-[#1a73e8]" /> Scam Shield demo</h2>
-          <button aria-label="Close" onClick={onClose} className="rounded-full p-1.5 active:bg-black/10"><X className="size-5" /></button>
+          <h2 className="flex items-center gap-2 font-display text-xl">
+            <span className="flex size-9 items-center justify-center rounded-full bg-sage"><FlaskConical className="size-5" /></span> Scam Shield demo
+          </h2>
+          <button aria-label="Close" onClick={onClose} className="rounded-full p-1.5 hover:bg-fog"><X className="size-5" /></button>
         </div>
-        <p className="mt-1 text-xs text-[#5f6368]">A real wallet reads calls and screen sharing from the phone. Here you switch them on yourself.</p>
-        <div className="mt-4 grid grid-cols-3 gap-2 text-xs font-medium">
-          <button onClick={() => onCall(call && !call.known ? null : { label: "+91 98213 40571", known: false, startAt: 180 })}
-            className={cn("rounded-xl border p-2.5", call && !call.known ? "border-[#188038] bg-[#e6f4ea] text-[#137333]" : "border-[#dadce0]")}>📞 Unknown caller</button>
-          <button onClick={() => onCall(call?.known ? null : { label: "Maa", known: true, startAt: 40 })}
-            className={cn("rounded-xl border p-2.5", call?.known ? "border-[#188038] bg-[#e6f4ea] text-[#137333]" : "border-[#dadce0]")}>📞 Saved contact</button>
-          <button onClick={() => onSharing(!sharing)}
-            className={cn("rounded-xl border p-2.5", sharing ? "border-[#c5221f] bg-[#fce8e6] text-[#c5221f]" : "border-[#dadce0]")}>🖥️ Screen sharing</button>
+        <p className="mt-2 text-sm text-graphite">A real wallet reads calls and screen sharing from the phone. Here you switch them on yourself.</p>
+        <p className="mt-4 text-[11px] font-semibold uppercase tracking-wide text-olive">The moment of payment</p>
+        <div className="mt-2 grid grid-cols-3 gap-2">
+          <button onClick={() => onCall(call && !call.known ? null : { label: "+91 98213 40571", known: false, startAt: 180 })} className={toggle(!!call && !call.known)}>
+            <Phone className="mb-1.5 size-4" /> On a call with an unknown number
+          </button>
+          <button onClick={() => onCall(call?.known ? null : { label: "Maa", known: true, startAt: 40 })} className={toggle(!!call?.known)}>
+            <Phone className="mb-1.5 size-4" /> On a call with a saved contact
+          </button>
+          <button onClick={() => onSharing(!sharing)} className={toggle(sharing)}>
+            <MonitorUp className="mb-1.5 size-4" /> Screen is being shared
+          </button>
         </div>
-        <h3 className="mt-5 text-xs font-semibold uppercase tracking-wider text-[#5f6368]">Try a scam</h3>
+        <p className="mt-5 text-[11px] font-semibold uppercase tracking-wide text-olive">Try a scam</p>
         <ul className="mt-2 space-y-2">
           {SCENARIOS.map((s) => (
             <li key={s.key}>
-              <button onClick={() => onScenario(s)} className={cn("w-full rounded-xl border p-3 text-left active:bg-[#f1f3f4]", s.safe ? "border-[#ceead6]" : "border-[#dadce0]")}>
-                <span className="flex items-center justify-between text-sm font-medium">{s.title}<span className="text-[#5f6368]">{inr(s.amount)}</span></span>
-                <span className="mt-0.5 block text-xs text-[#5f6368]">{s.blurb}</span>
+              <button onClick={() => onScenario(s)} className={cn("w-full rounded-2xl p-3 text-left transition", s.safe ? "bg-tint-leaf/70 hover:bg-tint-leaf" : "bg-fog/60 hover:bg-sage/60")}>
+                <span className="flex items-center justify-between gap-2 text-sm font-medium">{s.title}<span className="tnum text-graphite">{inr(s.amount)}</span></span>
+                <span className="mt-0.5 block text-xs text-graphite">{s.blurb}</span>
               </button>
             </li>
           ))}

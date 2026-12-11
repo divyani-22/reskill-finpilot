@@ -551,7 +551,7 @@ class SpendTxn(BaseModel):
     amount: float  # positive rupees spent
 
 
-class CategorySpend(BaseModel):
+class MemberCategorySpend(BaseModel):
     category: str
     amount: float
 
@@ -578,7 +578,7 @@ class MemberSpending(BaseModel):
     share_pct: float  # of the household's total spend in the period
     txn_count: int
     monthly_income: float
-    by_category: list[CategorySpend]
+    by_category: list[MemberCategorySpend]
     top_merchants: list[MerchantSpend]
     recent: list[SpendTxn]
     monthly_trend: list[MonthSpend]
@@ -633,7 +633,7 @@ def _member_spending(m: HouseholdMemberRow, days: int, today: date) -> MemberSpe
         share_pct=0.0,
         txn_count=len(cur),
         monthly_income=round(income * 30 / days, 2),
-        by_category=[CategorySpend(category=c, amount=round(a, 2)) for c, a in sorted(by_cat.items(), key=lambda kv: -kv[1])],
+        by_category=[MemberCategorySpend(category=c, amount=round(a, 2)) for c, a in sorted(by_cat.items(), key=lambda kv: -kv[1])],
         top_merchants=[MerchantSpend(merchant=k, amount=round(a, 2)) for k, a in sorted(by_merchant.items(), key=lambda kv: -kv[1])[:5]],
         recent=[SpendTxn(id=t.id, date=t.date, merchant=t.merchant or "Unknown", category=t.category, amount=round(-t.amount, 2))
                 for t in sorted(cur, key=lambda t: (t.date, t.id), reverse=True)[:12]],
@@ -653,7 +653,7 @@ def get_household_spending(days: int = Query(30, ge=7, le=365), user_id: str = D
     if not can_view_all:
         members = [m for m in members if m.user_id == user_id]
     order = {"owner": 0, "editor": 1, "viewer": 2}
-    members.sort(key=lambda m: (order.get(m.role, 3), m.joined_at))
+    members.sort(key=lambda m: (order.get(m.role, 3), m.joined_at, m.user_id))  # members who joined together share joined_at: break ties so the order is stable
     today = date.today()
     out = [_member_spending(m, days, today) for m in members]
     total = sum(x.total_spend for x in out)
