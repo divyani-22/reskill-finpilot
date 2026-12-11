@@ -126,7 +126,7 @@ D_OCR = chain([
 
 D_CHECK = chain([
     ("Payment", "amount, payee, UPI id", "blue"), ("History", "your own spend,\nmedian + largest", "grey"),
-    ("7 checks", "limit, PIN, payee,\nsize, funds, daily, time", "green"), ("Count", "any fail / >= 2 warns", "amber"),
+    ("6 checks", "limit, payee, size,\nfunds, daily, time", "green"), ("Count", "any fail / >= 2 warns", "amber"),
     ("Verdict", "secure | review |\nsuspicious", "rose"), ("Impact", "balance, month, category,\nbudget, runway", "lime"),
 ], per_row=3)
 
@@ -342,10 +342,10 @@ SECTIONS.append(feature("Feature 6", "FinPilot Pay: the phone payment app", "A G
 
 # ------------------------------------------------------------------ F7 check
 SECTIONS.append(feature("Feature 7", "Automatic payment security review", "Every phone payment is checked as it happens; heavy or unusual ones appear on the dashboard with the verdict and their impact.", [
-    ("What it does", "<p>A payment is <b>heavy</b> when it is at least ₹25,000, or at least ₹5,000 <i>and</i> at least 5 times your median payment. Heavy or non-clean payments store a review that the dashboard shows as a card: verdict badge, the seven checks, four impact tiles, insights, and \"It was me\" / \"I did not make this\" buttons.</p>"),
+    ("What it does", "<p>A payment is <b>heavy</b> when it is at least ₹25,000, or at least ₹5,000 <i>and</i> at least 5 times your median payment. Heavy or non-clean payments store a review that the dashboard shows as a card: verdict badge, the six checks, four impact tiles, insights, and \"It was me\" / \"I did not make this\" buttons.</p>"),
     ("Decision flow", D_CHECK + '<p class="cap">Figure 6. Pure rules over your own history; no model and no network.</p>'),
-    ("The seven checks", table(["Check", "Pass when", "Warn / fail"], [
-        ["Within UPI limit", "amount &lt;= ₹1,00,000", "fail above"], ["UPI PIN verified", "always (PIN entered on device)", "-"],
+    ("The six checks", table(["Check", "Pass when", "Warn / fail"], [
+        ["Within UPI limit", "amount &lt;= ₹1,00,000", "fail above"],
         ["Payee recognised", "you have paid this merchant before", "warn: first payment"], ["Size vs your usual", "within 10x of your median", "warn above 10x"],
         ["Sufficient balance", "balance after is at least one month of essentials", "warn below; fail if negative"], ["Daily UPI activity", "UPI sent today &lt;= ₹1,00,000", "warn above"],
         ["Time of day", "05:00 to 23:00 IST", "warn at night"]]) +
