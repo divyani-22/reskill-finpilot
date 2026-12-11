@@ -43,7 +43,7 @@ import type {
   ConnectProfile,
   NotificationItem,
   PlanParams,
-  PayResult, PayReviewItem, PayRequest, PrecheckResult, MessageCheckResult, ApprovalStatus, TrustedPerson, TrustedContact, GuardianInbox,
+  PayResult, PayReviewItem, PayRequest, PrecheckResult, ConsoleSummary, EvalResults, MessageCheckResult, ApprovalStatus, TrustedPerson, TrustedContact, GuardianInbox,
   ForecastRiskQuery,
   ForecastRiskReport,
   PlanResult,
@@ -150,6 +150,13 @@ async function errorMessage(path: string, res: Response): Promise<string> {
     }
   }
   return `API ${path} failed: ${res.status} ${text}`;
+}
+
+export const SHIELD_DEMO_KEY = process.env.NEXT_PUBLIC_SHIELD_API_KEY || "fp_demo_key";
+const shieldKey = (): Record<string, string> => ({ "X-Api-Key": SHIELD_DEMO_KEY });
+async function okJson<T>(res: Response): Promise<T> {
+  if (!res.ok) throw new Error(`API ${res.url} failed: ${res.status}`);
+  return res.json() as Promise<T>;
 }
 
 const pairHeader = (code?: string): Record<string, string> => (code ? { "X-Pair-Code": code } : {});
@@ -456,6 +463,13 @@ export const api = {
   guardianInbox: (token: string) => liveGet<GuardianInbox>(`/api/guardian/${encodeURIComponent(token)}`),
   guardianDecide: (token: string, id: string, decision: "approve" | "decline") =>
     apiFetch<{ id: string; status: ApprovalStatus }>(`/api/guardian/${encodeURIComponent(token)}/approvals/${encodeURIComponent(id)}`, { method: "POST", body: JSON.stringify({ decision }) }),
+  /** Bank console: the demo API key is public on purpose; a real deployment sets SHIELD_API_KEYS on the server. */
+  consoleSummary: () => fetch(`${API_URL}/api/console/summary`, { cache: "no-store", headers: shieldKey() }).then(okJson<ConsoleSummary>),
+  consoleAccuracy: () => fetch(`${API_URL}/api/console/accuracy`, { headers: shieldKey() }).then(okJson<EvalResults>),
+  consoleMarkMule: (upi_id: string) =>
+    fetch(`${API_URL}/api/console/report`, { method: "POST", headers: { ...shieldKey(), "Content-Type": "application/json" }, body: JSON.stringify({ upi_id }) }).then(okJson<{ upi_id: string; reports: number }>),
+  shieldAssess: (body: object) =>
+    fetch(`${API_URL}/api/v1/assess`, { method: "POST", headers: { ...shieldKey(), "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(okJson<Record<string, unknown>>),
   shieldStats: (userId: string, code?: string) =>
     liveGet<{ prevented: number; amount_saved: number; registry_size: number }>(`/api/pay/${userId}/shield/stats`, code),
   /** Signed-in website: mint a code so the phone app can pay into this account. */

@@ -79,18 +79,34 @@ _HOMOGLYPHS = str.maketrans({"0": "o", "1": "l", "3": "e", "4": "a", "5": "s", "
 
 KEYWORDS: dict[str, tuple[str, ...]] = {
     "receive": ("refund", "cashback", "cash back", "prize", "lottery", "you won", "you have won", "winner", "reward",
-                "receive money", "to receive", "credited", "claim", "paisa milega", "inaam", "inam", "lucky draw"),
-    "kyc": ("kyc", "blocked", "will be blocked", "suspend", "freeze", "frozen", "pan update", "pan card", "aadhaar",
-            "aadhar", "deactivat", "verify your account", "electricity", "bijli", "disconnect", "sim block",
-            "band ho jayega", "khata band", "account band", "bill update"),
-    "threat": ("police", "cbi", "crime branch", "narcotics", "customs", "arrest", "warrant", "court", "enforcement directorate",
-               "trai", "fedex", "parcel", "drugs", "money laundering", "digital arrest", "cyber cell"),
+                "receive", "receive money", "receive payment", "to receive", "credited", "claim", "paisa milega", "inaam", "inam",
+                "lucky draw"),
+    # KYC scams pair a topic (your KYC, PAN, SIM, power connection) with a threat (blocked, cut off); either alone is everyday
+    "kyc": ("verify your account", "sim block", "band ho jayega", "khata band", "account band"),
+    "kyc_topic": ("kyc", "ekyc", "pan", "pan card", "aadhaar", "aadhar", "sim", "electricity", "bijli", "connection", "account",
+                  "netbanking", "card", "yono", "reward points"),
+    "kyc_threat": ("blocked", "block", "suspend", "suspended", "suspension", "freeze", "frozen", "deactivate", "deactivated",
+                   "disconnect", "disconnected", "disconnection", "will be cut", "cut today", "expired", "expiring", "pending", "locked", "band"),
+    "threat": ("arrest", "arrested", "warrant", "digital arrest", "money laundering", "narcotics", "drugs", "seized", "illegal activity",
+               "crime branch", "cyber cell", "cbi", "enforcement directorate", "your video", "private video", "all your contacts",
+               "make it viral", "leak your"),
+    # police, court, customs, a parcel: only a threat when money or a case is demanded with them
+    "threat_weak": ("police", "court", "customs", "trai", "fedex", "parcel", "summons"),
+    "threat_demand": ("pay", "penalty", "deposit", "fine", "case", "disconnected", "verification account", "transfer"),
     "family": ("new number", "my new number", "naya number", "phone broken", "phone is broken", "phone got broken",
                "lost my phone", "phone kho gaya", "this is my new", "save this number"),
-    "job": ("task", "part time", "part-time", "work from home", "earn", "daily income", "like videos", "rating",
-            "guaranteed return", "double your", "trading tips", "investment plan", "registration fee", "registration",
-            "liking videos", "youtube likes", "prepaid task"),
+    "job": ("task", "prepaid task", "part time", "part-time", "work from home", "earn", "daily income", "like videos",
+            "liking videos", "youtube likes", "rating", "per rating", "per like", "data entry job"),
+    "invest": ("guaranteed return", "guaranteed returns", "double your money", "double your", "trading tips", "investment plan",
+               "returns in", "% returns", "% return", "crypto", "mining plan", "ipo allotment", "vip stock", "stock group",
+               "high returns", "daily profit", "withdraw 1000 every day", "every day withdraw"),
+    "fee": ("registration fee", "processing fee", "pay first", "fee first", "charge first", "first pay", "gate pass", "release the amount",
+            "to release", "insurance charge", "advance fee", "delivery charge", "joining fee", "membership"),
 }
+# a message asking you to act (in a payment the act is the payment itself)
+_ACTION = ("pay", "scan", "enter", "share", "reply", "click", "claim", "accept", "verify", "send", "transfer", "deposit", "tap", "open", "upi pin",
+           "qr", "collect request", "fee")
+_SMALL_PAY_RE = re.compile(r"(?<![a-z])(send|pay|transfer)\s+(rs\.?|₹|inr)?\s?1(?!\d)")
 
 
 # ---------------------------------------------------------------- texts (written in advance, never generated)
@@ -175,6 +191,16 @@ T: dict[str, dict[str, str]] = {
         "en": "The message claims to be someone you know on a new number (\"{word}\"). Call them on the number you already have before you pay.",
         "hi": "संदेश किसी जान-पहचान वाले का नया नंबर होने का दावा करता है (\"{word}\")। भुगतान से पहले उन्हें उनके पुराने नंबर पर कॉल करें।",
         "mr": "संदेश ओळखीच्या व्यक्तीचा नवीन नंबर असल्याचा दावा करतो (\"{word}\"). पैसे पाठवण्याआधी त्यांना त्यांच्या जुन्या नंबरवर फोन करा.",
+    },
+    "kw_invest": {
+        "en": "The message promises big or fixed returns (\"{word}\"). Guaranteed high returns are the mark of an investment scam.",
+        "hi": "संदेश बड़े या पक्के मुनाफ़े का वादा करता है (\"{word}\")। पक्का ऊँचा मुनाफ़ा निवेश ठगी की पहचान है।",
+        "mr": "संदेश मोठ्या किंवा खात्रीशीर परताव्याचे आश्वासन देतो (\"{word}\"). खात्रीशीर मोठा परतावा ही गुंतवणूक फसवणुकीची खूण आहे.",
+    },
+    "kw_fee": {
+        "en": "The message asks you to pay first (\"{word}\"). Real loans, jobs, prizes and buyers never ask for money up front.",
+        "hi": "संदेश पहले पैसे भरने को कहता है (\"{word}\")। असली लोन, नौकरी, इनाम या ख़रीदार कभी पहले पैसे नहीं माँगते।",
+        "mr": "संदेश आधी पैसे भरायला सांगतो (\"{word}\"). खरे कर्ज, नोकरी, बक्षीस किंवा खरेदीदार कधीही आधी पैसे मागत नाहीत.",
     },
     "kw_urgent": {
         "en": "The message pushes you to act fast (\"{word}\"). Scammers rush people so they do not stop to check.",
@@ -268,6 +294,18 @@ SCAM_TYPES: dict[str, tuple[dict[str, str], dict[str, str]]] = {
          "hi": "भुगतान से पहले नाम और रकम ध्यान से जाँच लें।",
          "mr": "पैसे पाठवण्याआधी नाव आणि रक्कम नीट तपासा."},
     ),
+    "investment": (
+        {"en": "Looks like an investment scam", "hi": "यह निवेश वाली ठगी लगती है", "mr": "ही गुंतवणुकीची फसवणूक वाटते"},
+        {"en": "Invest only through a SEBI-registered broker's own app. Check the name on sebi.gov.in.",
+         "hi": "सिर्फ़ SEBI-पंजीकृत ब्रोकर के अपने ऐप से निवेश करें। नाम sebi.gov.in पर जाँचें।",
+         "mr": "फक्त SEBI-नोंदणीकृत ब्रोकरच्या स्वतःच्या ॲपमधूनच गुंतवणूक करा. नाव sebi.gov.in वर तपासा."},
+    ),
+    "advance_fee": (
+        {"en": "Looks like an advance-fee scam", "hi": "यह 'पहले फ़ीस भरो' वाली ठगी लगती है", "mr": "ही 'आधी फी भरा' प्रकारची फसवणूक वाटते"},
+        {"en": "Do not pay anything up front. A real lender, employer or buyer takes no fee before giving you money.",
+         "hi": "पहले कुछ भी भुगतान न करें। असली लोन देने वाला, नौकरी देने वाला या ख़रीदार पैसे देने से पहले फ़ीस नहीं लेता।",
+         "mr": "आधी काहीही पैसे भरू नका. खरा कर्ज देणारा, नोकरी देणारा किंवा खरेदीदार पैसे देण्याआधी फी घेत नाही."},
+    ),
     "impersonation": (
         {"en": "Someone may be pretending to be family or a friend", "hi": "कोई परिवार या दोस्त होने का नाटक कर रहा हो सकता है", "mr": "कोणीतरी कुटुंबातील किंवा मित्र असल्याचे भासवत असू शकते"},
         {"en": "Call the person on the number you already have. Do not pay until you hear their voice.",
@@ -323,7 +361,7 @@ def brand_imitated(upi_id: str, payee_name: str = "") -> str | None:
     """The brand a UPI ID pretends to be, if it looks like one: a digit-for-letter swap (amaz0n), a misspelling
     (flipkrat) or a brand name padded with words like refund / care / kyc (sbi-kyc-update)."""
     handle = upi_id.split("@")[0].lower()
-    plain = handle.translate(_HOMOGLYPHS)
+    plain = handle.translate(_HOMOGLYPHS).replace("rn", "m").replace("vv", "w")  # paytrn -> paytm
     swapped = plain != handle
     letters = re.sub(r"[^a-z]", "", plain)
     toks = _tokens(plain)
@@ -357,17 +395,18 @@ def _official_sounding(payee_name: str, upi_id: str) -> str | None:
     return None
 
 
+def _has(low: str, w: str) -> bool:
+    return re.search(rf"(?<![a-z]){re.escape(w)}(?![a-z])", low) is not None
+
+
 def _keyword(text: str, group: str) -> str | None:
     low = f" {text.lower()} "
-    for w in KEYWORDS[group]:
-        if re.search(rf"(?<![a-z]){re.escape(w)}", low):
-            return w
-    return None
+    return next((w for w in KEYWORDS[group] if _has(low, w)), None)
 
 
 def _keyword_count(text: str, group: str) -> int:
     low = f" {text.lower()} "
-    return sum(1 for w in KEYWORDS[group] if re.search(rf"(?<![a-z]){re.escape(w)}", low))
+    return sum(1 for w in KEYWORDS[group] if _has(low, w))
 
 
 _VPA_RE = re.compile(r"UPI to ([\w.\-]+@[\w.\-]+)")
@@ -442,26 +481,39 @@ def link_brand(link: str) -> str | None:
     return None
 
 
-def _text_signals(acc: "_Acc", text: str) -> None:
-    """Signals any text can carry: scam scripts, urgency, a request for a PIN or OTP, and links."""
+def _text_signals(acc: "_Acc", text: str, payment: bool = True) -> None:
+    """Signals any text can carry: scam scripts, urgency, a request for a PIN or OTP, and links. In a payment the user is
+    already paying, so bait like "refund" counts as it is; in a bare message it counts only when the message asks them to act."""
     acc.checked.append("message")
+    low = f" {text.lower()} "
+    unofficial = [l for l in links_in(text) if _registrable(_host(l)) not in OFFICIAL_DOMAINS and not _registrable(_host(l)).endswith(".gov.in")]
+    acts = payment or any(_has(low, w) for w in _ACTION) or bool(unofficial) or bool(_VPA_TEXT_RE.search(text))
+    words: dict[str, str | None] = {
+        "threat": _keyword(text, "threat") or (_keyword(text, "threat_weak") if _keyword(text, "threat_demand") else None),
+        "kyc": _keyword(text, "kyc") or (_keyword(text, "kyc_threat") if _keyword(text, "kyc_topic") else None),
+        "receive": _keyword(text, "receive") if acts else None,
+        "job": _keyword(text, "job"),
+        "family": _keyword(text, "family"),
+        "invest": _keyword(text, "invest"),
+        "fee": _keyword(text, "fee") or ("Rs 1" if _SMALL_PAY_RE.search(low) else None),
+    }
     for group, key, w in (("threat", "kw_threat", 35), ("kyc", "kw_kyc", 30), ("receive", "kw_receive", 45), ("job", "kw_job", 30),
-                          ("family", "kw_family", 35)):
-        word = _keyword(text, group)
+                          ("family", "kw_family", 35), ("invest", "kw_invest", 35), ("fee", "kw_fee", 35)):
+        word = words[group]
         if word:
-            extra = min(_keyword_count(text, group) - 1, 2) * 15  # a script that piles up the same kind of bait
-            acc.add(key, w + extra, _fill(key, word=word))
+            extra = min(_keyword_count(text, group) - 1, 2) * 15 if group in KEYWORDS else 0  # a script piling up the same bait
+            acc.add(key, w + max(extra, 0), _fill(key, word=word))
     low = f" {text.lower()} "
     word = next((w for w in _URGENT if re.search(rf"(?<![a-z]){re.escape(w)}(?![a-z])", low)), None)
     if word:
         acc.add("kw_urgent", 15, _fill("kw_urgent", word=word))
     secret = next((label for w, label in _SECRETS if re.search(rf"(?<![a-z]){re.escape(w)}(?![a-z])", low)), None)
-    if secret and re.search(r"(?<![a-z])(share|send|tell|enter|give|batao|bhejo|provide|type|reply)(?![a-z])", low):
+    if secret and _asks(low):
         acc.add("asks_secret", 45, _fill("asks_secret", word=secret))
     acc.checked.append("links")
     links = links_in(text)
     apk = next((l for l in links if re.search(r"\.apk\b", l, re.I)), None)
-    if apk or re.search(r"(?<![a-z])(\.apk|anydesk|teamviewer|rustdesk|quicksupport)(?![a-z])", low) or (
+    if apk or re.search(r"\.apk(?![a-z])|(?<![a-z])(anydesk|teamviewer|rustdesk|quicksupport)(?![a-z])", low) or (
             links and re.search(r"(?<![a-z])(install|download)(?![a-z]).{0,20}(?<![a-z])app(?![a-z])", low)):
         acc.add("apk", 45, _fill("apk", link=apk or (_host(links[0]) if links else "AnyDesk")))
     for l in links:
@@ -475,6 +527,15 @@ def _text_signals(acc: "_Acc", text: str) -> None:
             acc.add("link_short", 25, _fill("link_short", link=_host(short)))
         elif links and not all(_registrable(_host(l)) in OFFICIAL_DOMAINS for l in links):
             acc.add("link", 10, _fill("link", link=_host(links[0])))
+
+
+_ASK_VERB = re.compile(r"(?<![a-z])(share|send|tell|enter|give|batao|bhejo|provide|type|reply)(?![a-z])")
+_NEGATION = re.compile(r"(?<![a-z])(do not|don't|dont|never|not to|mat|na)\s+(\w+\s+)?$")
+
+
+def _asks(low: str) -> bool:
+    """A request to hand something over. "Do not share your OTP" (every genuine bank SMS) is the opposite, so it does not count."""
+    return any(not _NEGATION.search(low[max(0, m.start() - 20):m.start()]) for m in _ASK_VERB.finditer(low))
 
 
 def links_in(text: str) -> list[str]:
@@ -595,6 +656,10 @@ def _classify(codes: set[str], ctx: PayContext, decision: Decision) -> str:
         return "refund"
     if "kw_job" in codes:
         return "job"
+    if "kw_invest" in codes:
+        return "investment"
+    if "kw_fee" in codes:
+        return "advance_fee"
     if "kw_family" in codes:
         return "impersonation"
     if codes & {"asks_secret", "link_brand", "link_short"}:
@@ -691,7 +756,7 @@ def check_message(text: str, *, reported: set[str] | frozenset[str] = frozenset(
             if official:
                 acc.add(f"official_{official}", 30, _fill("official_sounding", payee=qr.name if qr and v == qr.upi_id else v))
                 break
-    _text_signals(acc, scan)
+    _text_signals(acc, scan, payment=False)
 
     codes = {r.code for r in acc.reasons}
     score = min(sum(r.weight for r in acc.reasons), 100)

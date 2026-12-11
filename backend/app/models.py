@@ -366,3 +366,25 @@ class PayApprovalRow(SQLModel, table=True):
     payload: str = "{}"
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     decided_at: datetime | None = None
+
+
+class ShieldAssessmentRow(SQLModel, table=True):
+    """One Scam Shield decision: from the FinPilot Pay wallet or from a bank calling the /v1/assess API. Feeds the bank console."""
+
+    __tablename__ = "shield_assessments"
+
+    id: str = Field(primary_key=True)
+    source: str = "wallet"  # wallet | api
+    user_id: str = Field(index=True)  # the wallet user, or the API caller's payer reference
+    amount: float
+    payee_name: str
+    upi_id: str
+    decision: str  # ALLOW | WARN | HOLD
+    score: int
+    scam_type: str
+    codes: str = ""  # comma-separated reason codes
+    top_reason: str = ""  # first reason, English
+    on_call: bool = False
+    latency_ms: float = 0
+    outcome: str = ""  # "" | cancelled | paid | sent_to_family | family_declined | family_approved
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

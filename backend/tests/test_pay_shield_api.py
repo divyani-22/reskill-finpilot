@@ -75,3 +75,40 @@ def test_elder_mode_asks_before_big_payments():
         assert small["decision"] == "ALLOW" and not small["approval"]["required"]
     finally:
         client.put(f"/api/pay/{U}/trusted-contact", json={k: contact[k] for k in ("name", "relation", "elder_mode", "threshold")})
+
+
+# ---------------------------------------------------------------- bank / wallet API and console
+
+KEY = {"X-Api-Key": "fp_demo_key"}
+
+
+def test_api_needs_a_key():
+    assert client.post("/api/v1/assess", json={"amount": 10, "payee_name": "x", "upi_id": "x@ybl"}).status_code == 401
+    assert client.get("/api/console/summary", headers={"X-Api-Key": "wrong"}).status_code == 401
+
+
+def test_api_assess_holds_a_scam_and_allows_a_regular():
+    scam = client.post("/api/v1/assess", headers=KEY, json={
+        "payer_ref": "cust-001", "amount": 9999, "payee_name": "SBI KYC Desk", "upi_id": "sbi-kyc-update@ybl",
+        "context": {"on_call": True, "caller_known": False}, "known_payees": ["sharmatea@okaxis"], "usual_amount": 400, "balance": 30000}).json()
+    assert scam["decision"] == "HOLD" and scam["assessment_id"] and set(scam["reasons"][0]["text"]) == {"en", "hi", "mr"}
+    regular = client.post("/api/v1/assess", headers=KEY, json={
+        "payer_ref": "cust-001", "amount": 40, "payee_name": "Sharma Tea", "upi_id": "sharmatea@okaxis",
+        "known_payees": ["sharmatea@okaxis"], "usual_amount": 400, "balance": 30000}).json()
+    assert regular["decision"] == "ALLOW"
+
+
+def test_console_feed_and_mule_marking():
+    s = client.get("/api/console/summary", headers=KEY).json()
+    assert s["totals"]["checked"] >= 2 and s["totals"]["api"] >= 2
+    assert any(f["payer"] == "cust-001" and f["decision"] == "HOLD" for f in s["feed"])
+    assert s["latency_ms"]["p95"] < 50
+    client.post("/api/console/report", headers=KEY, json={"upi_id": "mule.account77@ybl"})
+    r = client.post("/api/v1/assess", headers=KEY, json={"amount": 500, "payee_name": "Mule", "upi_id": "mule.account77@ybl"}).json()
+    assert r["decision"] == "HOLD" and r["scam_type"]["key"] == "reported"
+
+
+def test_console_accuracy_runs_the_evaluation():
+    a = client.get("/api/console/accuracy", headers=KEY).json()
+    assert {"payments", "messages", "messages_holdout"} <= set(a)
+    assert a["payments"]["n"] == 600 and a["payments"]["at_hold"]["false_positive_rate"] is not None

@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 from app.ingest.snapshot import _transactions_df
 from app.models import BudgetRow, PairRow, PayApprovalRow, PayLimitRow, PaymentReviewRow, ScamReportRow, TrustedContactRow
 from app.payment_check import assess
-from app import scam_shield
+from app import scam_shield, shield_log
 from app.scam_shield import SCAM_TYPES, PayContext, Reason, ScamType, ShieldResult
 
 from app.core import store
@@ -161,12 +161,14 @@ def precheck(body: PayBody, user_id: str = Depends(payer)) -> dict:
     trusted contact must approve first. Books nothing."""
     shield = _shield(user_id, body)
     contact = _approval_needed(user_id, shield)
+    shield_log.log(shield, source="wallet", user_id=user_id, amount=body.amount, payee=body.payee_name.strip(), upi_id=body.upi_id, ctx=body.context)
     return shield.model_dump() | {"approval": {"required": contact is not None, "contact": _public(contact or _contact(user_id))}}
 
 
 @router.post("/pay/{user_id}/shield/cancel")
 def shield_cancel(body: PayBody, user_id: str = Depends(payer)) -> dict:
     """The user took the warning and cancelled: keep it, so the dashboard can show the scam that was stopped."""
+    shield_log.mark(user_id, body.upi_id, body.amount, "cancelled")
     return {"id": _record_prevented(user_id, body, _shield(user_id, body)), "status": "prevented"}
 
 
@@ -254,6 +256,8 @@ def pay(body: PayBody, user_id: str = Depends(payer)) -> dict:
         rows.append(PaymentReviewRow(id=row.id, user_id=user_id, payee_name=merchant, amount=body.amount, heavy=review.heavy,
                                      verdict="suspicious" if shield.decision == "HOLD" else "review", status="open",
                                      payload=json.dumps(payload, default=str)))
+    if shield.decision != "ALLOW":
+        shield_log.mark(user_id, body.upi_id, body.amount, "family_approved_paid" if approval is not None else "paid")
     if approval is not None:
         approval.status = "used"  # one approval pays once
         rows.append(approval)
@@ -371,6 +375,7 @@ def ask_approval(body: PayBody, user_id: str = Depends(payer)) -> dict:
     row = PayApprovalRow(id=secrets.token_hex(8), user_id=user_id, payee_name=body.payee_name.strip(), upi_id=body.upi_id,
                          amount=body.amount, payload=json.dumps({"request": body.model_dump(), "shield": shield.model_dump()}))
     store.put(row)
+    shield_log.mark(user_id, body.upi_id, body.amount, "sent_to_family")
     return {"id": row.id, "status": row.status, "contact": _public(contact)}
 
 
@@ -425,6 +430,7 @@ def guardian_decide(approval_id: str, body: DecisionBody, token: str) -> dict:
     row.status = "approved" if body.decision == "approve" else "declined"
     row.decided_at = datetime.now(timezone.utc)
     store.put(row)
+    shield_log.mark(c.user_id, row.upi_id, row.amount, "family_approved" if row.status == "approved" else "family_declined")
     if row.status == "declined":  # counts as a scam stopped, like a cancel on the phone
         p = json.loads(row.payload)
         _record_prevented(c.user_id, PayBody(**p["request"]), ShieldResult(**p["shield"]), by=c.name)

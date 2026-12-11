@@ -31,6 +31,7 @@ from app.api.ops_router import router as ops_router
 from app.api.jobs_router import router as jobs_router
 from app.api.plaid_router import router as plaid_router
 from app.api.pay_router import router as pay_router
+from app.api.shield_api_router import router as shield_api_router
 from app.api.webhooks_router import router as webhooks_router
 from app.api.tax_router import router as tax_router
 from app.api.transactions_router import router as transactions_router
@@ -112,6 +113,7 @@ app.include_router(ops_router)
 app.include_router(jobs_router)
 app.include_router(plaid_router)
 app.include_router(pay_router, prefix="/api")
+app.include_router(shield_api_router, prefix="/api")
 app.include_router(household_router)
 app.include_router(networth_router)
 app.include_router(notifications_router)

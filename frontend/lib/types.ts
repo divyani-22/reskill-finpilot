@@ -1123,3 +1123,28 @@ export interface MessageCheckResult {
   latency_ms: number;
   checked: string[];
 }
+
+/** Bank console (backend shield_api_router). */
+export interface ConsoleFeedItem {
+  id: string; at: string; source: "wallet" | "api"; payer: string; payee_name: string; upi_id: string; amount: number;
+  decision: "ALLOW" | "WARN" | "HOLD"; score: number; scam_type: string; scam_title: string; top_reason: string;
+  on_call: boolean; latency_ms: number; outcome: string; reported: boolean;
+}
+export interface ConsoleSummary {
+  totals: { checked: number; ALLOW: number; WARN: number; HOLD: number; api: number };
+  prevented: { count: number; amount: number };
+  family: { sent: number; declined: number };
+  latency_ms: { p50: number; p95: number; n: number };
+  by_type: { key: string; title: string; count: number }[];
+  by_signal: { code: string; count: number }[];
+  feed: ConsoleFeedItem[];
+  registry: { upi_id: string; reports: number; reason: string; at: string | null }[];
+}
+export interface EvalRates { tp: number; fp: number; fn: number; tn: number; precision: number | null; recall: number | null; false_positive_rate: number | null }
+export interface EvalSet {
+  set: string; n: number; n_scam: number; n_legit: number; at_warn: EvalRates; at_hold: EvalRates;
+  latency_ms: { p50: number; p95: number };
+  by_kind?: { label: string; kind: string; n: number; ALLOW: number; WARN: number; HOLD: number }[];
+  errors?: { label: string; kind: string; verdict: string; text: string }[];
+}
+export interface EvalResults { generated_at: string; payments: EvalSet; payments_second_draw: EvalSet; messages: EvalSet; messages_holdout: EvalSet; note: string }
