@@ -2,17 +2,18 @@
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowLeftRight, AtSign, Check, ChevronDown, Delete, ImageUp, Landmark, Phone, QrCode, Receipt, ScanLine, Search, Smartphone, Users, X } from "lucide-react";
+import { ArrowLeft, ArrowLeftRight, AtSign, Check, ChevronDown, Delete, FlaskConical, ImageUp, Landmark, MessageSquareWarning, Phone, QrCode, Receipt, ScanLine, Search, ShieldCheck, Smartphone, Users, X } from "lucide-react";
 import { api } from "@/lib/api";
-import type { PayResult } from "@/lib/types";
+import type { PayContext, PayRequest, PayResult, ShieldResult } from "@/lib/types";
 import { parseUpi, type UpiTarget } from "@/lib/upi";
 import { cn } from "@/lib/utils";
 import { PaymentHelp, upiRef } from "@/components/pay/PaymentHelp";
+import { CallBar, DemoPanel, SafeScreen, ShieldScreen, type Scenario, type SimCall } from "@/components/pay/ScamShield";
 
 // A look-alike of the familiar scan-and-pay flow, built for a demo: no real money moves and nothing talks to a bank.
 const BLUE = "#1a73e8";
 const inr = (v: number) => `₹${v.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
-type Screen = "home" | "scan" | "pay" | "upi" | "pin" | "busy" | "done" | "fail";
+type Screen = "home" | "scan" | "pay" | "upi" | "checking" | "shield" | "safe" | "pin" | "busy" | "done" | "fail";
 
 declare global {
   interface Window { BarcodeDetector?: new (o?: { formats: string[] }) => { detect: (s: ImageBitmapSource) => Promise<{ rawValue: string }[]> } }
@@ -186,12 +187,58 @@ function PayApp() {
   const [snack, setSnack] = useState("");
   const [upiText, setUpiText] = useState("");
   const [help, setHelp] = useState(false);
+  // Scam Shield: the moment of payment (simulated call / screen share), the warning shown and which one the user accepted
+  const [call, setCall] = useState<SimCall | null>(null);
+  const [sharing, setSharing] = useState(false);
+  const [demo, setDemo] = useState(false);
+  const [source, setSource] = useState<PayContext["source"]>("upi_id");
+  const [message, setMessage] = useState<string | null>(null);
+  const [shield, setShield] = useState<ShieldResult | null>(null);
+  const [ack, setAck] = useState<PayRequest["shield_ack"]>("none");
 
-  const found = useCallback((t: UpiTarget) => { setTarget(t); setAmount(t.amount ? String(t.amount) : ""); setNote(t.note ?? ""); setScreen("pay"); }, []);
+  const found = useCallback((t: UpiTarget, src: PayContext["source"] = "upi_id") => {
+    setTarget(t); setAmount(t.amount ? String(t.amount) : ""); setNote(t.note ?? ""); setSource(src); setMessage(null); setScreen("pay");
+  }, []);
+  const scanned = useCallback((t: UpiTarget) => found(t, "qr"), [found]);
   const toast = (m: string) => { setSnack(m); setTimeout(() => setSnack(""), 2200); };
   const soon = () => toast("Not available in this demo");
   const amt = Number(amount);
   const valid = amt > 0 && amt <= 100_000;
+
+  const request = (): PayRequest => ({
+    payee_name: target!.name, upi_id: target!.upiId, amount: amt, note: note || undefined,
+    context: { on_call: !!call, caller_known: call ? call.known : null, screen_sharing: sharing, source, message },
+  });
+
+  function scenario(s: Scenario) {
+    setDemo(false);
+    setCall(s.call ?? null);
+    setSharing(!!s.sharing);
+    setTarget(s.target); setAmount(String(s.amount)); setNote(s.note ?? ""); setSource(s.source ?? "upi_id"); setMessage(s.message ?? null);
+    setScreen("pay");
+  }
+
+  /** Before the PIN: ask Scam Shield. ALLOW goes straight to the PIN; WARN and HOLD show why. */
+  async function precheck() {
+    if (!target) return;
+    setScreen("checking");
+    try {
+      const [r] = await Promise.all([api.payPrecheck(userId, request(), code), new Promise((ok) => setTimeout(ok, 450))]);
+      if (r.decision === "ALLOW") { setAck("none"); setScreen("pin"); return; }
+      setShield(r);
+      setScreen("shield");
+    } catch (e) {
+      const m = e instanceof Error ? e.message : "";
+      setError(!m || m.startsWith("API ") || /fetch|network/i.test(m) ? "Could not reach the bank. The payment was not made and no money was sent." : m);
+      setScreen("fail");
+    }
+  }
+
+  async function cancelFromShield() {
+    window.speechSynthesis?.cancel();
+    await api.shieldCancel(userId, request(), code).catch(() => undefined);
+    setScreen("safe");
+  }
 
   async function pay() {
     if (!target) return;
@@ -199,7 +246,7 @@ function PayApp() {
     setHelp(false);
     setScreen("busy");
     try {
-      const [r] = await Promise.all([api.pay(userId, { payee_name: target.name, upi_id: target.upiId, amount: amt, note: note || undefined }, code), new Promise((ok) => setTimeout(ok, 1200))]);
+      const [r] = await Promise.all([api.pay(userId, { ...request(), shield_ack: ack }, code), new Promise((ok) => setTimeout(ok, 1200))]);
       setResult(r);
       setScreen("done");
       loadHistory();
@@ -211,7 +258,30 @@ function PayApp() {
     }
   }
 
-  if (screen === "scan") return <Scanner onFound={found} onBack={() => setScreen("home")} />;
+  const bar = <CallBar call={call} sharing={sharing} onEnd={() => { setCall(null); setSharing(false); }} />;
+  return <>{bar}{view()}{demo && <DemoPanel call={call} sharing={sharing} onCall={setCall} onSharing={setSharing} onScenario={scenario} onClose={() => setDemo(false)} />}</>;
+
+  function view() {
+  if (screen === "scan") return <Scanner onFound={scanned} onBack={() => setScreen("home")} />;
+
+  if (screen === "checking" && target) {
+    return (
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-white px-8 text-center">
+        <ShieldCheck className="size-14 animate-pulse text-[#1a73e8]" />
+        <p className="text-base font-medium text-[#202124]">Scam Shield is checking this payment</p>
+        <p className="text-sm text-[#5f6368]">Before you enter your PIN</p>
+      </div>
+    );
+  }
+  if (screen === "shield" && shield && target) {
+    return (
+      <ShieldScreen result={shield} amount={amt} payee={target.name} upiId={target.upiId} message={message} onCall={!!call}
+        onHangUp={() => { setCall(null); setSharing(false); }} onCancel={cancelFromShield}
+        onContinue={() => { window.speechSynthesis?.cancel(); setAck(shield.decision === "HOLD" ? "hold" : "warn"); setScreen("pin"); }}
+        onReport={async () => { await api.reportVpa(userId, target.upiId, shield.scam_type.title.en, code).catch(() => undefined); }} />
+    );
+  }
+  if (screen === "safe") return <SafeScreen amount={amt} onHome={() => { setScreen("home"); setTarget(null); setShield(null); }} />;
   if (screen === "pin" && target) return <PinPad bank={BANK} amount={amt} payee={target.name} onSubmit={pay} onBack={() => setScreen("pay")} />;
 
   if (screen === "busy") {
@@ -279,6 +349,12 @@ function PayApp() {
           </div>
           <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={80} placeholder="Add a note" className="mt-6 rounded-full bg-[#f1f3f4] px-6 py-2.5 text-center text-sm outline-none" />
           {amt > 100_000 && <p className="mt-3 text-xs text-[#c5221f]">UPI limit is ₹1,00,000 per payment</p>}
+          {message && (
+            <div className="mt-6 w-full rounded-2xl bg-[#f1f3f4] p-3 text-left text-xs text-[#3c4043]">
+              <p className="flex items-center gap-1.5 font-medium text-[#5f6368]"><MessageSquareWarning className="size-4" /> Message you received</p>
+              <p className="mt-1">{message}</p>
+            </div>
+          )}
         </div>
         <div className="rounded-t-3xl border-t border-[#e8eaed] bg-white p-5 pb-8 shadow-[0_-4px_16px_rgba(0,0,0,0.06)]">
           <p className="text-xs text-[#5f6368]">Choose account to pay with</p>
@@ -287,7 +363,7 @@ function PayApp() {
             <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{BANK}</p><p className="text-xs text-[#5f6368]">Savings account</p></div>
             <Check className="size-5" style={{ color: BLUE }} />
           </div>
-          <button disabled={!valid} onClick={() => setScreen("pin")} className="mt-5 w-full rounded-full py-3.5 text-base font-medium text-white disabled:opacity-40" style={{ background: BLUE }}>
+          <button disabled={!valid} onClick={precheck} className="mt-5 w-full rounded-full py-3.5 text-base font-medium text-white disabled:opacity-40" style={{ background: BLUE }}>
             {valid ? `Pay ${inr(amt)}` : "Enter an amount"}
           </button>
         </div>
@@ -323,6 +399,7 @@ function PayApp() {
           <div className="flex min-w-0 flex-1 items-center gap-3 rounded-full bg-white px-5 py-4 text-base text-[#5f6368] shadow-md">
             <Search className="size-5" /> Pay by name or phone number
           </div>
+          <button aria-label="Scam Shield demo" onClick={() => setDemo(true)} className="flex size-12 shrink-0 items-center justify-center rounded-full bg-white shadow-md active:opacity-70"><FlaskConical className="size-5" style={{ color: BLUE }} /></button>
           <Avatar name="Priya" size={48} />
         </header>
         <div className="px-6 pb-2 pt-6">
@@ -345,7 +422,7 @@ function PayApp() {
         <h2 className="text-base font-medium">People</h2>
         <div className="mt-3 grid grid-cols-4 gap-y-4">
           {PEOPLE.map((p) => (
-            <button key={p.upiId} onClick={() => found({ name: p.name, upiId: p.upiId })} className="flex flex-col items-center gap-1.5 active:opacity-60">
+            <button key={p.upiId} onClick={() => found({ name: p.name, upiId: p.upiId }, "contact")} className="flex flex-col items-center gap-1.5 active:opacity-60">
               <Avatar name={p.name} size={64} /><span className="text-sm">{p.name}</span>
             </button>
           ))}
@@ -392,6 +469,7 @@ function PayApp() {
       {snack && <Snack text={snack} />}
     </div>
   );
+  }
 }
 
 export default function PayPage() {

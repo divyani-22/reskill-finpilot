@@ -297,6 +297,17 @@ class PayLimitRow(SQLModel, table=True):
     per_payment: float
 
 
+class ScamReportRow(SQLModel, table=True):
+    """A UPI ID that users reported as a scam (see app.scam_shield). One row per ID; Scam Shield holds payments to it."""
+
+    __tablename__ = "scam_reports"
+
+    id: str = Field(primary_key=True)  # = the UPI ID, lower case
+    reports: int = 1
+    reasons: str = ""  # latest reason given, short
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
 class PaymentReviewRow(SQLModel, table=True):
     """Automatic security review of a heavy or unusual UPI payment (see app.payment_check). `payload` is the review as JSON."""
 
@@ -308,7 +319,7 @@ class PaymentReviewRow(SQLModel, table=True):
     amount: float
     heavy: bool = True
     verdict: str  # secure | review | suspicious
-    status: str = "open"  # open | confirmed | reported | blocked (the payment was refused and nothing was booked)
+    status: str = "open"  # open | confirmed | reported | blocked (refused, nothing booked) | prevented (Scam Shield stopped it and the user cancelled)
     payload: str = "{}"
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 

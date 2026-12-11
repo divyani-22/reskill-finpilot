@@ -1069,5 +1069,28 @@ export interface PayReview {
   checks: PayCheck[]; impact: PayImpact; insights: string[];
 }
 export interface PayReviewItem {
-  id: string; payee_name: string; amount: number; status: "open" | "confirmed" | "reported" | "blocked"; created_at: string; review: PayReview;
+  id: string; payee_name: string; amount: number; status: "open" | "confirmed" | "reported" | "blocked" | "prevented"; created_at: string; review: PayReview;
+}
+
+/** Scam Shield (backend app/scam_shield.py): the decision made before the UPI PIN, with reasons in three languages. */
+export type ShieldLang = "en" | "hi" | "mr";
+export type ShieldText = Record<ShieldLang, string>;
+export interface PayContext {
+  on_call?: boolean;
+  caller_known?: boolean | null;
+  screen_sharing?: boolean;
+  source?: "qr" | "upi_id" | "contact" | "link" | "collect";
+  message?: string | null;
+}
+export interface ShieldResult {
+  decision: "ALLOW" | "WARN" | "HOLD";
+  score: number;
+  scam_type: { key: string; title: ShieldText; advice: ShieldText };
+  reasons: { code: string; weight: number; text: ShieldText }[];
+  latency_ms: number;
+  checked: string[];
+}
+export interface PayRequest {
+  payee_name: string; upi_id: string; amount: number; note?: string;
+  context?: PayContext; shield_ack?: "none" | "warn" | "hold";
 }

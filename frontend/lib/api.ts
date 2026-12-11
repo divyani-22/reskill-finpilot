@@ -43,7 +43,7 @@ import type {
   ConnectProfile,
   NotificationItem,
   PlanParams,
-  PayResult, PayReviewItem,
+  PayResult, PayReviewItem, PayRequest, ShieldResult,
   ForecastRiskQuery,
   ForecastRiskReport,
   PlanResult,
@@ -433,8 +433,17 @@ export const api = {
     return res.json();
   },
   /** Phone pay app: books a scanned-QR payment into the ledger (no real money moves). `code` is the pairing code from the dashboard. */
-  pay: (userId: string, body: { payee_name: string; upi_id: string; amount: number; note?: string }, code?: string) =>
+  pay: (userId: string, body: PayRequest, code?: string) =>
     apiFetch<PayResult>(`/api/pay/${userId}`, { method: "POST", body: JSON.stringify(body), headers: pairHeader(code) }),
+  /** Scam Shield: ALLOW / WARN / HOLD before the PIN. Books nothing. */
+  payPrecheck: (userId: string, body: PayRequest, code?: string) =>
+    apiFetch<ShieldResult>(`/api/pay/${userId}/precheck`, { method: "POST", body: JSON.stringify(body), headers: pairHeader(code) }),
+  shieldCancel: (userId: string, body: PayRequest, code?: string) =>
+    apiFetch<{ id: string; status: string }>(`/api/pay/${userId}/shield/cancel`, { method: "POST", body: JSON.stringify(body), headers: pairHeader(code) }),
+  reportVpa: (userId: string, upi_id: string, reason?: string, code?: string) =>
+    apiFetch<{ upi_id: string; reports: number }>(`/api/pay/${userId}/report-vpa`, { method: "POST", body: JSON.stringify({ upi_id, reason }), headers: pairHeader(code) }),
+  shieldStats: (userId: string, code?: string) =>
+    liveGet<{ prevented: number; amount_saved: number; registry_size: number }>(`/api/pay/${userId}/shield/stats`, code),
   /** Signed-in website: mint a code so the phone app can pay into this account. */
   payPair: (userId: string) => apiFetch<{ code: string; expires_in_days: number }>(`/api/pay/${userId}/pair`, { method: "POST" }),
   payPairStatus: (userId: string, code?: string) => liveGet<{ claimed: boolean; connected: boolean }>(`/api/pay/${userId}/pair${code ? `?code=${encodeURIComponent(code)}` : ""}`),

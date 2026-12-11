@@ -6,14 +6,18 @@ insights update from it. /live is a cheap change counter the open dashboard poll
 from __future__ import annotations
 
 import secrets
+import json
 from datetime import date, datetime, timedelta, timezone
+from typing import Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from app.ingest.snapshot import _transactions_df
-from app.models import BudgetRow, PairRow, PayLimitRow, PaymentReviewRow
+from app.models import BudgetRow, PairRow, PayLimitRow, PaymentReviewRow, ScamReportRow
 from app.payment_check import assess
+from app import scam_shield
+from app.scam_shield import PayContext, ShieldResult
 
 from app.core import store
 from app.core.auth import resolve_user_id
@@ -29,6 +33,9 @@ class PayBody(BaseModel):
     upi_id: str = Field(min_length=3, max_length=80, pattern=r"^[\w.\-]{2,}@[\w.\-]{2,}$")
     amount: float = Field(gt=0, le=100_000)  # UPI per-transaction limit
     note: str | None = Field(default=None, max_length=80)
+    # Scam Shield: what the phone knows about this moment, and which warning (if any) the user has already seen.
+    context: PayContext = Field(default_factory=PayContext)
+    shield_ack: Literal["none", "warn", "hold"] = "none"
 
 
 def _inr(v: float) -> str:
@@ -84,8 +91,75 @@ def history(limit: int = 15, user_id: str = Depends(payer)) -> list[dict]:
     return [{"id": t.id, "merchant": t.merchant, "amount": -t.amount, "date": t.date.isoformat(), "category": t.category} for t in rows[: max(1, min(limit, 50))]]
 
 
+# Demo-day seed for the community registry: IDs "reported" before the demo, so a judge can try one.
+SEED_REPORTED = {"rewards.claim99@ybl", "electricity.bill.update@axl", "kbc.lottery.prize@ybl"}
+
+
+def _reported() -> set[str]:
+    return SEED_REPORTED | {r.id for r in store.query(ScamReportRow)}
+
+
+def _shield(user_id: str, body: PayBody) -> ShieldResult:
+    acc = _account(user_id)
+    df = _transactions_df(store.query(TransactionRow, user_id=user_id))
+    return scam_shield.check(
+        amount=body.amount, payee=body.payee_name.strip(), upi_id=body.upi_id, note=body.note, ctx=body.context,
+        df=df, balance=acc.balance, reported=_reported(),
+    )
+
+
+@router.post("/pay/{user_id}/precheck")
+def precheck(body: PayBody, user_id: str = Depends(payer)) -> dict:
+    """Scam Shield, before the PIN: ALLOW, WARN or HOLD with the reasons in English, Hindi and Marathi. Books nothing."""
+    return _shield(user_id, body).model_dump()
+
+
+@router.post("/pay/{user_id}/shield/cancel")
+def shield_cancel(body: PayBody, user_id: str = Depends(payer)) -> dict:
+    """The user took the warning and cancelled: keep it, so the dashboard can show the scam that was stopped."""
+    shield = _shield(user_id, body)
+    rid = secrets.token_hex(8)
+    headline = f"Scam Shield stopped {_inr(body.amount)} to {body.payee_name.strip()}. {shield.scam_type.title['en']}."
+    payload = {"id": rid, "heavy": False, "verdict": "suspicious", "headline": headline, "checks": [], "impact": None,
+               "insights": [r.text["en"] for r in shield.reasons], "shield": shield.model_dump()}
+    store.put(PaymentReviewRow(id=rid, user_id=user_id, payee_name=body.payee_name.strip(), amount=body.amount, heavy=False,
+                               verdict="suspicious", status="prevented", payload=json.dumps(payload)))
+    return {"id": rid, "status": "prevented"}
+
+
+class ReportBody(BaseModel):
+    upi_id: str = Field(min_length=3, max_length=80, pattern=r"^[\w.\-]{2,}@[\w.\-]{2,}$")
+    reason: str | None = Field(default=None, max_length=120)
+
+
+@router.post("/pay/{user_id}/report-vpa")
+def report_vpa(body: ReportBody, user_id: str = Depends(payer)) -> dict:
+    """Add a UPI ID to the community scam registry; from now on Scam Shield holds every payment to it."""
+    vpa = body.upi_id.lower()
+    row = store.get(ScamReportRow, vpa)
+    if row is None:
+        row = ScamReportRow(id=vpa, reports=0)
+    row.reports += 1
+    row.reasons = (body.reason or row.reasons)[:120]
+    store.put(row)
+    return {"upi_id": vpa, "reports": row.reports}
+
+
+@router.get("/pay/{user_id}/shield/stats")
+def shield_stats(user_id: str = Depends(payer)) -> dict:
+    """Scams stopped for this user: how many and how much money stayed in the account."""
+    rows = [r for r in store.query(PaymentReviewRow, user_id=user_id) if r.status == "prevented"]
+    return {"prevented": len(rows), "amount_saved": round(sum(r.amount for r in rows), 2), "registry_size": len(_reported())}
+
+
 @router.post("/pay/{user_id}")
 def pay(body: PayBody, user_id: str = Depends(payer)) -> dict:
+    # Scam Shield runs on the server too, so a client that skips the warning screen still cannot pay through a HOLD.
+    shield = _shield(user_id, body)
+    need = {"ALLOW": "none", "WARN": "warn", "HOLD": "hold"}[shield.decision]
+    order = ["none", "warn", "hold"]
+    if order.index(body.shield_ack) < order.index(need):
+        raise HTTPException(409, f"Scam Shield: {shield.scam_type.title['en']}. Review the warning before paying.")
     acc = _account(user_id)
     merchant = body.payee_name.strip()
     category = categorize(merchant, body.amount).value
@@ -112,7 +186,13 @@ def pay(body: PayBody, user_id: str = Depends(payer)) -> dict:
                                    verdict="suspicious", status="blocked", payload=review.model_dump_json()))
         raise HTTPException(402, refusal)
     acc.balance = round(acc.balance - body.amount, 2)
-    store.put(row, acc)  # a normal payment is simply completed: no automatic flag or warning
+    rows: list = [row, acc]
+    if shield.decision != "ALLOW":  # paid despite a warning: keep it on the dashboard so it can be reported in one tap
+        payload = review.model_dump() | {"shield": shield.model_dump()}
+        rows.append(PaymentReviewRow(id=row.id, user_id=user_id, payee_name=merchant, amount=body.amount, heavy=review.heavy,
+                                     verdict="suspicious" if shield.decision == "HOLD" else "review", status="open",
+                                     payload=json.dumps(payload, default=str)))
+    store.put(*rows)
     return {
         "id": row.id, "status": "success", "amount": body.amount, "payee_name": merchant, "upi_id": body.upi_id,
         "category": row.category, "paid_at": datetime.now(timezone.utc).isoformat(), "balance": acc.balance, "account": acc.name,
